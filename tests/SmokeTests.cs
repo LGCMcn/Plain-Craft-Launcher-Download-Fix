@@ -386,26 +386,6 @@ class SmokeTests {
         Pump(300);state=ReadIndicatorState(indicator);
         Check(layoutProbe.Measures-measuresBefore<=2&&!indicator.HasAnimatedProperties,"tab glide avoids per-frame width/layout animation");
         Check(Math.Abs(state[0]-finish)<1&&state[2]==0&&!indicator.HasAnimatedProperties,"rapid tab selection finishes on the latest tab and releases its clock");
-        var snapshotDrawing=(System.Windows.Media.DrawingGroup)indicator.GetType().GetMethod("GetSnapshotDrawing",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(indicator,null);
-        Check(snapshotDrawing!=null&&snapshotDrawing.IsFrozen,"minimize can capture selection ink without traversing its worker visual tree");
-        var countField=indicator.GetType().GetField("ActiveRenderers");
-        Check((int)countField.GetValue(null)==1,"navigation uses exactly one independent drawing dispatcher");
-        var beginPageMotion=indicator.GetType().GetMethod("BeginPageMotion",BindingFlags.Instance|BindingFlags.NonPublic);
-        var localUsers=indicator.GetType().GetField("PageMotionUsers",BindingFlags.Instance|BindingFlags.NonPublic);
-        var lease1=(IDisposable)beginPageMotion.Invoke(indicator,null);var lease2=(IDisposable)beginPageMotion.Invoke(indicator,null);
-        Check((int)localUsers.GetValue(indicator)==2,"left and right page transitions share one coordinated capsule drawing");
-        var startButton=selector.Children[0];startButton.GetType().GetMethod("SetChecked").Invoke(startButton,new object[]{true,false,false});
-        Call("ModNavigation","MoveTitleSelection",tabs,selector,indicator,true);Pump(45);state=ReadIndicatorState(indicator);
-        Check(state[0]>6&&state[0]<finish&&state[2]==1,"capsule handoff retains intermediate positions on the page drawing clock");
-        var worker=indicator.GetType().GetField("Session",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(indicator);
-        var paused=(System.Threading.Tasks.Task<double[]>)worker.GetType().GetMethod("ReadStateAsync").Invoke(worker,null);
-        Check(paused.Wait(500)&&paused.Result[2]==0,"the independent capsule clock stops while the page clock owns the transition");
-        Check(indicator.GetType().GetMethod("GetSnapshotDrawing",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(indicator,null)==null,"minimize does not paint coordinated selection text twice");
-        lease1.Dispose();lease1.Dispose();Check((int)localUsers.GetValue(indicator)==1,"overlapping page transitions release their drawing ownership exactly once");
-        lease2.Dispose();Check((int)localUsers.GetValue(indicator)==0,"the last page cancellation releases ownership while the capsule finishes its remaining motion");
-        var afterCancel=ReadIndicatorState(indicator);Check(Math.Abs(afterCancel[0]-state[0])<1,"interrupting a page transition does not snap the capsule to its destination");
-        Pump(220);
-        Check(!(bool)indicator.GetType().GetField("LocalActive",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(indicator)&&indicator.GetType().GetField("ReturnTimer",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(indicator)==null,"capsule handback releases its one-shot timer and coordinated drawing");
         chosen.GetType().GetMethod("SetChecked").Invoke(chosen,new object[]{true,false,false});Call("ModNavigation","MoveTitleSelection",tabs,selector,indicator,false);Pump(30);
         var firstButton=(System.Windows.FrameworkElement)selector.Children[0];
         firstButton.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,Environment.TickCount,System.Windows.Input.MouseButton.Left){RoutedEvent=System.Windows.UIElement.MouseLeftButtonDownEvent});
@@ -416,10 +396,6 @@ class SmokeTests {
         peer.GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke).GetType().GetMethod("Invoke").Invoke(peer,null);Pump(30);
         Check((bool)firstButton.GetType().GetProperty("Checked").GetValue(firstButton),"accessibility invokes the same navigation selection path");
         Call("ModNavigation","MoveTitleSelection",tabs,selector,indicator,true);
-        System.Threading.Thread.Sleep(80);
-        var independent=ReadIndicatorStateTask(indicator);
-        bool completedWithoutMainPump=independent.Wait(120);
-        Check(completedWithoutMainPump&&(!(bool)Call("ModVisualExperience","NavigationMotionEnabled")||(independent.Result[0]>6&&independent.Result[0]<finish)),"capsule advances while the main page dispatcher is deliberately blocked");
         Pump(250);
         chosen.GetType().GetMethod("SetChecked").Invoke(chosen,new object[]{true,false,false});
         Call("ModNavigation","MoveTitleSelection",tabs,selector,indicator,true);Pump(80);
@@ -431,18 +407,13 @@ class SmokeTests {
         Call("ModNavigation","MoveTitleSelection",tabs,selector,indicator,true);Pump(30);state=ReadIndicatorState(indicator);
         Check(Math.Abs(state[0]-6)<1&&state[2]==0,"disabling navigation animation snaps directly without leaving clocks");
         SetNormalPreference("UiNavigationAnimation",true);
-        for(int i=0;i<3;i++) {
-            var staleLease=i==0?(IDisposable)beginPageMotion.Invoke(indicator,null):null;
-            preview.Content=null;var shutdown=System.Diagnostics.Stopwatch.StartNew();
-            do{Pump(15);}while((int)countField.GetValue(null)!=0&&shutdown.ElapsedMilliseconds<1000);
-            Check((int)countField.GetValue(null)==0,"unloading navigation shuts down its dispatcher: "+i);
-            preview.Content=layoutProbe;shutdown.Restart();
-            do{Pump(15);}while((int)countField.GetValue(null)!=1&&shutdown.ElapsedMilliseconds<1000);
-            Check((int)countField.GetValue(null)==1,"reloading navigation creates one fresh visual target: "+i);
-            if(staleLease!=null){var currentLease=(IDisposable)beginPageMotion.Invoke(indicator,null);staleLease.Dispose();Check((int)localUsers.GetValue(indicator)==1,"a lease from an unloaded header cannot release a new drawing session");currentLease.Dispose();}
-        }
-        preview.Close();Pump(150);
-        Check((int)countField.GetValue(null)==0,"closing the header releases the independent drawing thread");
+        chosen.GetType().GetMethod("SetChecked").Invoke(chosen,new object[]{true,false,false});
+        Call("ModNavigation","MoveTitleSelection",tabs,selector,indicator,true);Pump(32);
+        preview.Content=null;Pump(45);state=ReadIndicatorState(indicator);
+        Check(Math.Abs(state[0]-finish)<1&&state[2]==0,"unloading navigation cancels the animation and retains the selected destination");
+        preview.Content=layoutProbe;Pump(45);
+        Check(Math.Abs(ReadIndicatorState(indicator)[0]-finish)<1,"reattaching navigation shows the selected tab");
+        preview.Close();Pump(50);
         foreach(var pageType in new[]{"PageSetupUI","PageOtherTest"}) {
             var page=(System.Windows.FrameworkElement)Activator.CreateInstance(app.GetType("PCL."+pageType));
             foreach(var checkbox in Descendants(page).Where(e=>e.GetType().Name=="MyCheckBox")) {

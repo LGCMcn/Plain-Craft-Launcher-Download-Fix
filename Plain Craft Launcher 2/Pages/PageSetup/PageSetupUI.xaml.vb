@@ -143,6 +143,7 @@ Public Class PageSetupUI
                 End If
                 If Not IsNothing(FrmSetupUI) Then FrmSetupUI.BackgroundRefreshUI(True, Pic.Count)
             End If
+            If Refresh Then ApplyVisualExperience()
 
         Catch ex As Exception
             Logger.Error(ex, "刷新背景图片时出现未知错误")

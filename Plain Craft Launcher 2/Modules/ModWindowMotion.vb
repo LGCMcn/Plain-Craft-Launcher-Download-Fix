@@ -1,4 +1,4 @@
-﻿Imports System.Runtime.InteropServices
+Imports System.Runtime.InteropServices
 Imports System.Windows.Interop
 Imports System.Windows.Media.Animation
 Imports System.Windows.Media.Imaging
@@ -21,6 +21,9 @@ Friend Class WindowMotion
     Private IsPreparing As Boolean
     Private PreparationGeneration As Integer
     Private IsDisposed As Boolean
+    Private IsMinimizingOwner As Boolean
+    Private CloseOverlay As Window
+    Private CloseVisualWindow As Window
     Public ReadOnly Property IsMinimizing As Boolean
         Get
             Return Overlay IsNot Nothing OrElse IsPreparing
@@ -78,7 +81,7 @@ Friend Class WindowMotion
             Using MeasureUiPhase("minimize.snapshot")
                 Dim Main = TryCast(Owner, FormMain)
                 Dim ScreenImage As BitmapSource = Nothing
-                If Main IsNot Nothing Then
+                If Main IsNot Nothing AndAlso Main.Opacity >= 0.999 Then
                     Using MeasureUiPhase("minimize.capture")
                         ScreenImage = CaptureVisibleWindow(Handle, SourceBounds, Scale.M11)
                     End Using
@@ -96,17 +99,6 @@ Friend Class WindowMotion
                 Else
                     Snapshot = New RenderTargetBitmap(Math.Max(1, CInt(Owner.ActualWidth * Quality)), Math.Max(1, CInt(Owner.ActualHeight * Quality)), 96 * Quality, 96 * Quality, PixelFormats.Pbgra32)
                     Snapshot.Render(Owner)
-                    Dim Header = TryCast(Owner, FormMain)?.TitleSelection
-                    Dim Selection = Header?.GetSnapshotDrawing()
-                    If Selection IsNot Nothing Then
-                        Dim Position = Header.TranslatePoint(New Point(), Owner)
-                        Dim Patch As New DrawingVisual()
-                        Using Context = Patch.RenderOpen()
-                            Context.PushTransform(New TranslateTransform(Position.X, Position.Y))
-                            Context.DrawDrawing(Selection) : Context.Pop()
-                        End Using
-                        Snapshot.Render(Patch)
-                    End If
                     Snapshot.Freeze()
                 End If
             End Using
@@ -126,7 +118,19 @@ Friend Class WindowMotion
                 Overlay.Show()
             End Using
             SetWindowPos(New WindowInteropHelper(Overlay).Handle, New IntPtr(-1), CInt(Area.X), CInt(Area.Y), CInt(Area.Width), CInt(Area.Height), &H10)
-            Owner.Opacity = 0
+            If TypeOf Owner Is FormMain AndAlso Not Owner.AllowsTransparency Then
+                '先保留任务栏入口，再让快照覆盖层独立完成收拢。
+                IsMinimizingOwner = True
+                Try
+                    SetSystemWindowTransition(Handle, True)
+                    Owner.WindowState = WindowState.Minimized
+                Finally
+                    SetSystemWindowTransition(Handle, False)
+                    IsMinimizingOwner = False
+                End Try
+            Else
+                Owner.Opacity = 0
+            End If
             Surface.Play(AddressOf FinishMinimize)
         Catch Ex As Exception
             CancelMinimize()
@@ -154,7 +158,38 @@ Friend Class WindowMotion
         If IsClosing OrElse IsDisposed Then Return
         CancelMinimize() : IsClosing = True
         If Not Settings.Get(Of Boolean)("UiCloseAnimation") OrElse Not MotionAvailable() OrElse Not Owner.IsVisible Then Finished() : Return
-        CloseRoot = Root : PreviousTransform = Root.RenderTransform : PreviousOpacity = Owner.Opacity
+        CloseVisualWindow = Owner
+        If TypeOf Owner Is FormMain AndAlso Not Owner.AllowsTransparency Then
+            Try
+                Dim Handle = New WindowInteropHelper(Owner).Handle
+                Dim Bounds As NativeRect
+                If Not GetWindowRect(Handle, Bounds) Then Throw New InvalidOperationException("无法读取窗口边界。")
+                Dim Dpi = PresentationSource.FromVisual(Owner).CompositionTarget.TransformToDevice.M11
+                Dim Size As New Rect(Bounds.Left, Bounds.Top, Bounds.Right - Bounds.Left, Bounds.Bottom - Bounds.Top)
+                Dim Snapshot As BitmapSource = CaptureVisibleWindow(Handle, Size, Dpi)
+                If Snapshot Is Nothing Then
+                    Dim Scale = Math.Min(Dpi, Math.Min(1600 / Owner.ActualWidth, 1000 / Owner.ActualHeight))
+                    Dim Copy As New RenderTargetBitmap(Math.Max(1, CInt(Owner.ActualWidth * Scale)), Math.Max(1, CInt(Owner.ActualHeight * Scale)), 96 * Scale, 96 * Scale, PixelFormats.Pbgra32)
+                    Copy.Render(Owner) : Copy.Freeze() : Snapshot = Copy
+                End If
+                Dim Image As New Image With {.Source = Snapshot, .Stretch = Stretch.Fill, .RenderTransformOrigin = New Point(0.5, 0.5),
+                    .Clip = New RectangleGeometry(New Rect(0, 0, Owner.ActualWidth, Owner.ActualHeight), 6, 6)}
+                CloseOverlay = New Window With {.WindowStyle = WindowStyle.None, .AllowsTransparency = True, .Background = Brushes.Transparent,
+                    .ShowActivated = False, .ShowInTaskbar = False, .ResizeMode = ResizeMode.NoResize, .Topmost = True, .IsHitTestVisible = False,
+                    .Width = Owner.ActualWidth, .Height = Owner.ActualHeight, .Left = Owner.Left, .Top = Owner.Top, .Content = Image}
+                CloseOverlay.Show()
+                SetWindowPos(New WindowInteropHelper(CloseOverlay).Handle, New IntPtr(-1), Bounds.Left, Bounds.Top, Bounds.Right - Bounds.Left, Bounds.Bottom - Bounds.Top, &H10)
+                Owner.Hide()
+                CloseVisualWindow = CloseOverlay
+                Root = Image
+            Catch Ex As Exception
+                ReleaseCloseOverlay()
+                Logger.Warn(Ex, "窗口淡出快照不可用，直接关闭")
+                Finished()
+                Return
+            End Try
+        End If
+        CloseRoot = Root : PreviousTransform = Root.RenderTransform : PreviousOpacity = CloseVisualWindow.Opacity
         CloseScale = New ScaleTransform(1, 1)
         Dim Group As New TransformGroup()
         If PreviousTransform IsNot Nothing Then Group.Children.Add(PreviousTransform)
@@ -165,12 +200,12 @@ Friend Class WindowMotion
         AddHandler CloseFade.Completed, AddressOf OnCloseFinished
         CloseScale.BeginAnimation(ScaleTransform.ScaleXProperty, Shrink, HandoffBehavior.SnapshotAndReplace)
         CloseScale.BeginAnimation(ScaleTransform.ScaleYProperty, Shrink, HandoffBehavior.SnapshotAndReplace)
-        Owner.BeginAnimation(UIElement.OpacityProperty, CloseFade, HandoffBehavior.SnapshotAndReplace)
+        CloseVisualWindow.BeginAnimation(UIElement.OpacityProperty, CloseFade, HandoffBehavior.SnapshotAndReplace)
     End Sub
     Private Sub OnCloseFinished(Sender As Object, E As EventArgs)
         RemoveHandler CloseFade.Completed, AddressOf OnCloseFinished
-        Owner.Opacity = 0 : CloseScale.ScaleX = 0.94 : CloseScale.ScaleY = 0.94
-        Owner.BeginAnimation(UIElement.OpacityProperty, Nothing)
+        CloseVisualWindow?.BeginAnimation(UIElement.OpacityProperty, Nothing)
+        CloseVisualWindow.Opacity = 0 : CloseScale.ScaleX = 0.94 : CloseScale.ScaleY = 0.94
         CloseScale.BeginAnimation(ScaleTransform.ScaleXProperty, Nothing)
         CloseScale.BeginAnimation(ScaleTransform.ScaleYProperty, Nothing)
         CloseFade = Nothing
@@ -183,11 +218,12 @@ Friend Class WindowMotion
         IsDisposed = True : CancelMinimize()
         If CloseFade IsNot Nothing Then RemoveHandler CloseFade.Completed, AddressOf OnCloseFinished
         CloseFade = Nothing : CloseCallback = Nothing
-        If CloseRoot IsNot Nothing Then Owner.BeginAnimation(UIElement.OpacityProperty, Nothing)
+        If CloseRoot IsNot Nothing Then CloseVisualWindow?.BeginAnimation(UIElement.OpacityProperty, Nothing)
         CloseScale?.BeginAnimation(ScaleTransform.ScaleXProperty, Nothing)
         CloseScale?.BeginAnimation(ScaleTransform.ScaleYProperty, Nothing)
         CloseScale = Nothing
-        If CloseRoot IsNot Nothing Then CloseRoot.RenderTransform = PreviousTransform : Owner.Opacity = PreviousOpacity
+        If CloseRoot IsNot Nothing Then CloseRoot.RenderTransform = PreviousTransform : CloseVisualWindow.Opacity = PreviousOpacity
+        ReleaseCloseOverlay() : CloseVisualWindow = Nothing
         CloseRoot = Nothing : PreviousTransform = Nothing
         RemoveHandler Owner.Closed, AddressOf OnClosed
         RemoveHandler Owner.StateChanged, AddressOf OnStateChanged
@@ -198,8 +234,21 @@ Friend Class WindowMotion
         Dispose()
     End Sub
     Private Sub OnStateChanged(Sender As Object, E As EventArgs)
-        If IsMinimizing Then CancelMinimize()
+        If IsMinimizing AndAlso Not IsMinimizingOwner Then CancelMinimize()
     End Sub
+
+    Private Sub ReleaseCloseOverlay()
+        If CloseOverlay Is Nothing Then Return
+        Dim Previous = CloseOverlay : CloseOverlay = Nothing
+        Previous.Content = Nothing
+        Previous.Close()
+    End Sub
+    Private Shared Sub SetSystemWindowTransition(Handle As IntPtr, Disabled As Boolean)
+        Dim Value = If(Disabled, 1, 0)
+        DwmSetWindowAttribute(Handle, 3, Value, 4)
+    End Sub
+    <DllImport("dwmapi.dll")> Private Shared Function DwmSetWindowAttribute(Handle As IntPtr, Attribute As Integer, ByRef Value As Integer, Size As Integer) As Integer
+    End Function
 
     Friend Shared Function ChooseTaskbarTarget(Screen As Rect, Work As Rect, Source As Rect, ByRef Edge As Integer) As Rect
         '副屏、纵向任务栏使用所在屏幕的工作区。自动隐藏且无保留区时退回屏幕底边。

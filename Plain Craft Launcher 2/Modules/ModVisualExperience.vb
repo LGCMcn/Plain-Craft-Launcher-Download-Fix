@@ -40,7 +40,10 @@ Friend Module ModVisualExperience
         Layer.Visibility = If(Enabled AndAlso Not SystemParameters.HighContrast, Visibility.Visible, Visibility.Collapsed)
         If Layer.Visibility <> Visibility.Visible Then Return
         Dim Surface As New Grid()
-        If (RenderCapability.Tier >> 16) >= 2 Then
+        Dim BackgroundPanel = TryCast(Background, Panel)
+        Dim HasImage = BackgroundPanel Is Nothing OrElse
+            (BackgroundPanel.Visibility = Visibility.Visible AndAlso (BackgroundPanel.Background IsNot Nothing OrElse BackgroundPanel.Children.Count > 0))
+        If HasImage AndAlso (RenderCapability.Tier >> 16) >= 2 Then
             Dim Frost As New Rectangle With {.Fill = New VisualBrush(Background) With {.Stretch = Stretch.Fill}, .IsHitTestVisible = False}
             Dim Blur As New BlurEffect With {.Radius = 12, .RenderingBias = RenderingBias.Performance}
             Blur.Freeze() : Frost.Effect = Blur

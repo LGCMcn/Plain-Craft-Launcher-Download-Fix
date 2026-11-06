@@ -20,7 +20,6 @@ Friend NotInheritable Class MyPageMotion
     Private PendingStart As DispatcherOperation
     Private WaitingForFrame As Boolean
     Private Preparation As IDisposable
-    Private NavigationLease As IDisposable
 
     Public Sub New(Elements As IEnumerable(Of FrameworkElement), OnFinished As Action, Optional Horizontal As Boolean = False)
         Completion = OnFinished
@@ -50,8 +49,6 @@ Friend NotInheritable Class MyPageMotion
         PendingStart = Nothing
         If Disposed Then Return
         Preparation?.Dispose() : Preparation = Nothing
-        Dim Owner = TryCast(Window.GetWindow(Items(0).Element), FormMain)
-        NavigationLease = Owner?.TitleSelection?.BeginPageMotion()
         For Each State In Items
             Dim Element = State.Element
             Dim Slide As New DoubleAnimation(State.Offset, 0, TimeSpan.FromMilliseconds(180)) With {.EasingFunction = New QuadraticEase With {.EasingMode = EasingMode.EaseOut}, .FillBehavior = FillBehavior.Stop}
@@ -79,7 +76,6 @@ Friend NotInheritable Class MyPageMotion
         If PendingStart?.Status = DispatcherOperationStatus.Pending Then PendingStart.Abort()
         PendingStart = Nothing
         Preparation?.Dispose() : Preparation = Nothing
-        NavigationLease?.Dispose() : NavigationLease = Nothing
         If EndingMotion IsNot Nothing Then RemoveHandler EndingMotion.Completed, Finished
         EndingMotion = Nothing : Finished = Nothing
         For Each State In Items

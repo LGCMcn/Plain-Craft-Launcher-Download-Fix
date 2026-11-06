@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import zipfile
 
-VERSION = '1.2.4'
+VERSION = '1.2.5'
 EXECUTABLE = 'Plain Craft Launcher (PCL) LGCMcn 下载修复版.exe'
 
 def sha(path):
@@ -43,7 +43,7 @@ def main():
         (portable/title).write_text((repo/'docs'/document).read_text(encoding='utf-8').replace(old,new), encoding='utf-8')
     (portable/'组件').mkdir(exist_ok=True)
     shutil.copy2(args.component, portable/'组件/easytier-windows-x86_64-v2.6.4.zip')
-    save(portable/'PCL.Release.json', dict(version=VERSION, file_version='1.2.4.7', tag='v'+VERSION, source_commit=commit,
+    save(portable/'PCL.Release.json', dict(version=VERSION, file_version='1.2.5.0', tag='v'+VERSION, source_commit=commit,
         known_issues=['ui_navigation_stutter', 'microsoft_owner_authorization_required', 'curseforge_key_required'],
         upstream_source_version='2.99.0.0', repository='LGCMcn/PCL3_ModDownloadFix', third_party=True,
         official_release=False, windows_theme='blue', microsoft_app_authorization='owner_application_required'))

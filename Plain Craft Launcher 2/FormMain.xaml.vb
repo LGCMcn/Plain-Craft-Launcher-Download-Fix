@@ -1,7 +1,28 @@
 Imports System.ComponentModel
 Imports System.Windows.Interop
+Imports System.Runtime.InteropServices
 
 Public Class FormMain
+    Private OpacityRestartHint As Boolean
+    Friend Sub ApplyLauncherOpacity(Value As Integer)
+        If AllowsTransparency Then
+            Opacity = Value / 1000 + 0.4
+        ElseIf Value >= 600 Then
+            OpacityRestartHint = False
+        ElseIf IsWindowLoadFinished AndAlso Not OpacityRestartHint Then
+            OpacityRestartHint = True
+            Hint("窗口不透明度将在下次启动时生效。", HintType.Blue)
+        End If
+    End Sub
+
+    Protected Overrides Sub OnSourceInitialized(E As EventArgs)
+        MyBase.OnSourceInitialized(E)
+        If AllowsTransparency Then Return
+        Dim Corner As Integer = 3
+        DwmSetWindowAttribute(New WindowInteropHelper(Me).Handle, 33, Corner, 4)
+    End Sub
+    <DllImport("dwmapi.dll")> Private Shared Function DwmSetWindowAttribute(Handle As IntPtr, Attribute As Integer, ByRef Value As Integer, Size As Integer) As Integer
+    End Function
 
 #Region "基础"
 
@@ -317,7 +338,17 @@ Public Class FormMain
         [AddHandler](DragDrop.DragOverEvent, New DragEventHandler(AddressOf HandleDrag), handledEventsToo:=True)
         '加载 UI
         InitializeComponent()
-        Opacity = 0
+        If Environment.OSVersion.Version.Major >= 10 AndAlso Not SystemParameters.IsRemoteSession AndAlso
+            Settings.Get(Of Integer)("UiLauncherTransparent") >= 600 Then
+            AllowsTransparency = False
+            PanBack.Margin = New Thickness(0)
+            BorderForm.Margin = New Thickness(0)
+            For Each Edge In {ResizerT, ResizerB, ResizerL, ResizerR, ResizerLT, ResizerLB, ResizerRT, ResizerRB}
+                Edge.Fill = Brushes.Transparent
+                Panel.SetZIndex(Edge, 1)
+            Next
+        End If
+        Opacity = If(AllowsTransparency, 0, 1)
         '开启管理员权限下的文件拖拽
         If WindowsUtils.HasAdminRole() Then
             Static Helper As New DragHelper
@@ -378,7 +409,6 @@ Public Class FormMain
         End If
         '加载窗口
         ThemeRefreshMain()
-        ApplyVisualExperience()
         PreloadNavigationHost(PanMainRight)
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, New Action(Sub() UpdateTitleSelection(False)))
         Try
@@ -406,7 +436,7 @@ Public Class FormMain
             TransformPos.Y = 18
             AniStart({
                 AaCode(Sub() AniControlEnabled -= 1, 30),
-                AaOpacity(Me, Settings.Get(Of Integer)("UiLauncherTransparent") / 1000 + 0.4, 280, 20),
+                AaOpacity(Me, If(AllowsTransparency, Settings.Get(Of Integer)("UiLauncherTransparent") / 1000 + 0.4, 0), 280, 20),
                 AaDouble(Sub(i) TransformPos.Y += i, -TransformPos.Y, 420, 20, New AniEaseOutFluent(AniEasePower.Weak)),
                 AaCode(Sub()
                            PanBack.RenderTransform = Nothing
@@ -415,7 +445,7 @@ Public Class FormMain
             }, "Form Show")
         Else
             PanBack.RenderTransform = Nothing
-            Opacity = Settings.Get(Of Integer)("UiLauncherTransparent") / 1000 + 0.4
+            Opacity = If(AllowsTransparency, Settings.Get(Of Integer)("UiLauncherTransparent") / 1000 + 0.4, 1)
             AniControlEnabled -= 1
             IsWindowLoadFinished = True
         End If

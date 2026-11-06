@@ -221,7 +221,7 @@ Friend Module ModNavigation
         If Selected.ActualWidth <= 0 Then Return
         Dim Position = Selected.TranslatePoint(New Point(0, 0), Host)
         Indicator.Visibility = Visibility.Visible
-        Indicator.UpdateInk(Host, Selector)
+        If Not Animate OrElse Not Indicator.HasSelectionInk Then Indicator.UpdateInk(Host, Selector)
         Indicator.SelectTarget(Position.X, Selected.ActualWidth, Animate)
     End Sub
 End Module
