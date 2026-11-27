@@ -649,7 +649,7 @@ class SmokeTests {
         Check(denied,"never install prerelease automatically");
         string temp=Path.Combine(Path.GetTempPath(),"pcl-zip-check-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(temp);
         try {
-            const string exe="Plain Craft Launcher (PCL) LGCMcn 下载修复版.exe";
+            const string exe="Plain Craft Launcher (PCL) Download Fix.exe";
             var contents=new System.Collections.Generic.Dictionary<string,string>{{exe,"dummy-program"},{exe+".config","dummy-config"},{"PCL.Update.exe","dummy-helper"},{"LICENCE","dummy-license"},{"PCL.Services.json","example-not-personal"},{"PCL.Release.json","{\"repository\":\"LGCMcn/PCL3_ModDownloadFix\",\"version\":\"1.3.0\"}"}};
             var hashes=new JObject();
             foreach(var pair in contents) using(var sha=System.Security.Cryptography.SHA256.Create()) hashes[pair.Key]=BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(pair.Value))).Replace("-","").ToLowerInvariant();

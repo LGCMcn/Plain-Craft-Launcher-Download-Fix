@@ -1,4 +1,4 @@
-﻿Public Class MyPageRight
+Public Class MyPageRight
     Inherits AdornerDecorator
     Public PageUuid As Integer = GetUuid()
     Private EntranceMotion As MyPageMotion
@@ -246,11 +246,12 @@
     End Sub
     Public Event PageExit()
     '直接导航仅结束生命周期，不先构造并取消逐项退出动画，也不折叠即将移除的页面。
-    Friend Sub PageOnNavigationExit()
+    '保留在导航缓存中的页面继续保持内容状态，重新进入时只刷新可见数据，不重新跑整页入场动画。
+    Friend Sub PageOnNavigationExit(Optional PreserveState As Boolean = False)
         EntranceMotion?.Dispose() : EntranceMotion = Nothing
         RaiseEvent PageExit()
         AniStop("PageRight PageChange " & PageUuid)
-        PageState = PageStates.Empty
+        If Not PreserveState Then PageState = PageStates.Empty
     End Sub
     ''' <summary>
     ''' 即将切换到其他页面，需要强制完成页面状态清理。

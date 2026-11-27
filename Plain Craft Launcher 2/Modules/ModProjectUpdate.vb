@@ -6,7 +6,7 @@ Imports System.Xml.Linq
 Friend Module ModProjectUpdate
     Public Const ProjectRepository As String = "LGCMcn/PCL3_ModDownloadFix"
     Public Const ProjectReleaseApi As String = "https://api.github.com/repos/" & ProjectRepository & "/releases/latest"
-    Public Const ReleaseExecutable As String = "Plain Craft Launcher (PCL) LGCMcn 下载修复版.exe"
+    Public Const ReleaseExecutable As String = "Plain Craft Launcher (PCL) Download Fix.exe"
     Public Const ReleaseArchive As String = "PCL.DownloadFix.Windows-x64.zip"
     Private Const MaximumPackage As Long = 256L * 1024 * 1024
     Private Const MaximumExpanded As Long = 512L * 1024 * 1024

@@ -1,4 +1,4 @@
-# Plain Craft Launcher (PCL) LGCMcn 下载修复版
+# Plain Craft Launcher (PCL) · Download Fix
 
 **第三方版本声明：原项目作者仍为 PCL 官方（龙腾猫跃及原项目贡献者）。本版本由 LGCMcn 独立修改，第三方修改与 PCL 官方及原作者无关，不代表 PCL 官方发布。**
 
@@ -6,7 +6,7 @@
 
 ## 直接使用
 
-1. 将 Release 中的 `PCL.DownloadFix.Windows-x64.zip` 完整解压，双击 `Plain Craft Launcher (PCL) LGCMcn 下载修复版.exe`。
+1. 将 Release 中的 `PCL.DownloadFix.Windows-x64.zip` 完整解压，双击 `Plain Craft Launcher (PCL) Download Fix.exe`。
 2. 首次使用时，由你本人阅读并决定是否接受原项目协议。
 3. 在“下载”中选择 Minecraft 版本，或搜索 Mod。Mod 建议先将来源选为 Modrinth。
 4. 下载源仍可在“设置 → 其他”中选择官方源或镜像源。
@@ -23,11 +23,11 @@
 
 ## Windows 个性化与版本标识
 
-本版遵循上游指南固定使用蓝色主色调，不提供免费赞助主题、自由主色或彩虹换色。旧主题设置会回到蓝色。背景图片、背景音乐、标题栏设置及自定义主页继续保留。主页 PCL 标识旁显示“第三方版本 v1.2.5”，正式名称保留 Plain Craft Launcher (PCL) 前缀与 LGCMcn 第三方后缀。
+本版遵循上游指南固定使用蓝色主色调，不提供免费赞助主题、自由主色或彩虹换色。旧主题设置会回到蓝色。背景图片、背景音乐、标题栏设置及自定义主页继续保留。主页 PCL 标识旁显示“Download Fix · v1.2.6”，正式名称保留 Plain Craft Launcher (PCL) 前缀与 LGCMcn 第三方后缀。
 
 ## 界面效果与工具箱
 
-**[ ? ] v1.2.5 本地构建缩短了同机测试的首次可见响应，偶发长帧仍有，待实际体验复核。** 可分别关闭“页面与导航动画”及“平滑滚动”减少动效。
+**[ ? ] v1.2.6 缓存页切换改为轻量宿主动效，偶发长帧仍需在更多设备上复核。** 可分别关闭“页面与导航动画”及“平滑滚动”减少动效。
 
 在“设置 → 个性化”或“更多 → 百宝箱”可以独立开关毛玻璃、启动动画、错误提示动画、图标状态动画、页面与导航动画、平滑滚动、关闭动画和最小化动画。毛玻璃默认开启，只模糊背景层；文字保持清晰。关闭系统动画或启用高对比度时减少效果；低渲染能力设备使用轻量背景。无需联网获取图标。Windows 版继续保持蓝色主调，不提供赞助主题换色。
 
@@ -128,14 +128,14 @@ CurseForge 官方 API 需要你自己的 API Key；其官方公告还说明 CDN 
 ### Microsoft Client ID 与 Minecraft 接入
 
 1. 用你自己的账号进入 [Microsoft Entra 管理中心](https://entra.microsoft.com/)，进入“应用注册 → 新注册”。需要可注册应用的租户／账号权限，具体条件以微软页面为准。
-2. 应用名称建议填写 `Plain Craft Launcher (PCL) LGCMcn DownloadFix`；账号类型选择支持个人 Microsoft 账号的类型。记录 **Application (client) ID**，不是 Directory ID、Object ID 或 Client Secret。
+2. 应用名称建议填写 `Plain Craft Launcher (PCL) Download Fix`；账号类型选择支持个人 Microsoft 账号的类型。记录 **Application (client) ID**，不是 Directory ID、Object ID 或 Client Secret。
 3. 在 Authentication／高级设置中启用公共客户端流程（Allow public client flows）。本版使用设备代码授权，无需把 Client Secret 放进桌面程序。
 4. 按 [Minecraft 应用接入说明](https://aka.ms/AppRegInfo) 的当前要求申请本项目的 API 使用资格。Entra 注册完成不等于 Minecraft Services 已允许该 Client ID。若最终步骤返回 `Invalid app registration`，需等待或核实接入许可，不是简单更换网络就能解决。
 5. 在启动器“独立服务配置”界面填写 Client ID，保存后重启，再用持有正版 Minecraft 的账号在微软网页完成授权。维护者配置好项目级应用后，普通用户不需要各自注册应用。
 
 可直接用于申请的项目介绍（联系邮箱请填你自己的）：
 
-> Project: Plain Craft Launcher (PCL) LGCMcn DownloadFix. Repository: https://github.com/LGCMcn/PCL3_ModDownloadFix. This is an independently maintained third-party Windows desktop launcher based on publicly available PCL source, retaining upstream attribution and licensing conditions. Authentication uses Microsoft's public-client device authorization flow, Xbox Live/XSTS and Minecraft Services. Users sign in on Microsoft-hosted pages with their own accounts; the launcher does not collect passwords or bypass game ownership checks. Refresh tokens are stored locally with Windows user-bound encryption. Please authorize our own application Client ID for Minecraft Java Edition authentication. Contact: [your email].
+> Project: Plain Craft Launcher (PCL) Download Fix. Repository: https://github.com/LGCMcn/PCL3_ModDownloadFix. This is an independently maintained third-party Windows desktop launcher based on publicly available PCL source, retaining upstream attribution and licensing conditions. Authentication uses Microsoft's public-client device authorization flow, Xbox Live/XSTS and Minecraft Services. Users sign in on Microsoft-hosted pages with their own accounts; the launcher does not collect passwords or bypass game ownership checks. Refresh tokens are stored locally with Windows user-bound encryption. Please authorize our own application Client ID for Minecraft Java Edition authentication. Contact: [your email].
 
 技术资料：[微软设备代码流程](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code)、[注册应用](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app)。
 

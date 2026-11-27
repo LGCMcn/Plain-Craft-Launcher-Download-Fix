@@ -33,7 +33,7 @@ Public Class FormMain
         '统计更新日志条目
         If BuildType = BuildTypes.Release Then
             If LastVersion < 413 Then 'Release 2.99.0.0
-                FeatureList.Add(New KeyValuePair(Of Integer, String)(5, "LGCMcn 下载修复版：恢复 Minecraft 下载，支持独立服务配置。"))
+                FeatureList.Add(New KeyValuePair(Of Integer, String)(5, "Download Fix：恢复 Minecraft 下载，支持独立服务配置。"))
             End If
             If LastVersion < 411 Then 'Release 2.14.0.0
                 FeatureList.Add(New KeyValuePair(Of Integer, String)(4, "新增：允许修改、添加、移除、更新已安装版本的各个组件，可从版本设置中进入"))
@@ -1435,7 +1435,8 @@ Public Class FormMain
         If IsChangingPage Then Return
         If PendingTitleNavigation?.Status = Threading.DispatcherOperationStatus.Pending Then PendingTitleNavigation.Abort()
         Dim Target As PageStackData = Val(sender.Tag)
-        PendingTitleNavigation = Dispatcher.BeginInvoke(Threading.DispatcherPriority.Input, New Action(
+        '让胶囊先提交一帧，页面生命周期在当前输入帧之后处理，避免重型布局工作阻塞导航反馈。
+        PendingTitleNavigation = Dispatcher.BeginInvoke(Threading.DispatcherPriority.Background, New Action(
             Sub()
                 PendingTitleNavigation = Nothing
                 PageChangeActual(Target)

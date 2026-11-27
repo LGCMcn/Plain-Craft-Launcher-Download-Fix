@@ -164,16 +164,21 @@ Friend Module ModNavigation
         RestoreNavigationPose(Host)
         Dim Deck = GetDeck(Host)
         Dim Previous = Deck.ActivePage
-        Previous?.PageOnNavigationExit()
+        '缓存页离开时保留已完成的内容状态；未缓存页仍按原生命周期清空，避免把旧页面状态带入新实例。
+        Dim PreservePrevious = Previous IsNot Nothing AndAlso Previous.RetainNavigationLayout AndAlso
+            (Previous.PageState = MyPageRight.PageStates.ContentStay OrElse
+             Previous.PageState = MyPageRight.PageStates.LoaderStay OrElse
+             Previous.PageState = MyPageRight.PageStates.LoaderWait)
+        Previous?.PageOnNavigationExit(PreservePrevious)
         If Target Is Nothing Then Deck.Activate(Nothing) : Host.Opacity = 1 : Return
         Dim Reused = Deck.Children.Contains(Target)
         If Not Reused Then Detach(Target)
-        If Target.PageState <> MyPageRight.PageStates.Empty Then Target.PageOnForceExit()
+        If Target.PageState <> MyPageRight.PageStates.Empty AndAlso Not Target.RetainNavigationLayout Then Target.PageOnForceExit()
         Target.Opacity = 1
         '第一帧就显示页面的起始姿态，不先绘制一个透明的整页。
         If NavigationMotionEnabled() Then
             Host.SetValue(PendingPoseProperty, Host.RenderTransform)
-            Host.RenderTransform = New TranslateTransform(0, 10)
+            Host.RenderTransform = New TranslateTransform(0, 8)
         End If
         Host.Opacity = 1
         Deck.Activate(Target) : Host.Background = Nothing
@@ -182,21 +187,49 @@ Friend Module ModNavigation
             Sub()
                 If Not Object.ReferenceEquals(GetCurrentRightPage(Host), Target) Then Return
                 Host.ClearValue(PendingEnterProperty)
+                Dim ResumeCachedPage = Reused AndAlso Target.IsLoaded AndAlso Target.PageState <> MyPageRight.PageStates.Empty
                 Try
                     If Reused Then Target.NotifyNavigationActivated()
-                    If Target.PageState = MyPageRight.PageStates.Empty Then Target.PageOnEnter()
-                Finally
+                    If Not ResumeCachedPage AndAlso Target.PageState = MyPageRight.PageStates.Empty Then
+                        Target.PageOnEnter()
+                    End If
+                    If ResumeCachedPage Then
+                        AnimateCachedNavigationEntry(Host)
+                    ElseIf Object.ReferenceEquals(GetCurrentRightPage(Host), Target) Then
+                        RestoreNavigationPose(Host)
+                    End If
+                Catch
                     If Object.ReferenceEquals(GetCurrentRightPage(Host), Target) Then RestoreNavigationPose(Host)
+                    Throw
                 End Try
             End Sub)
-        If Reused AndAlso Target.IsLoaded Then
-            Using MeasureUiPhase("navigation.reuse-entry")
-                Enter()
-            End Using
+        '即使页面已经加载，也把激活回调放到输入与首帧绘制之后；点击先显示胶囊和目标页面，避免同步刷新阻塞反馈。
+        Dim EntryPriority = If(Reused AndAlso Target.IsLoaded, DispatcherPriority.Background, DispatcherPriority.Loaded)
+        Dim Operation = Host.Dispatcher.BeginInvoke(EntryPriority, Enter)
+        Host.SetValue(PendingEnterProperty, Operation)
+    End Sub
+
+
+    '缓存页重新显示时只移动宿主 Border，避免再次遍历整棵控件树并重建页面入场动画。
+    Private Sub AnimateCachedNavigationEntry(Host As Border)
+        If Not NavigationMotionEnabled() Then
+            RestoreNavigationPose(Host)
             Return
         End If
-        Dim Operation = Host.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, Enter)
-        Host.SetValue(PendingEnterProperty, Operation)
+        Dim Transform = TryCast(Host.RenderTransform, TranslateTransform)
+        If Transform Is Nothing Then
+            RestoreNavigationPose(Host)
+            Return
+        End If
+        Dim Motion As New DoubleAnimation(Transform.Y, 0, TimeSpan.FromMilliseconds(120)) With {
+            .EasingFunction = New QuadraticEase With {.EasingMode = EasingMode.EaseOut},
+            .FillBehavior = FillBehavior.Stop}
+        AddHandler Motion.Completed,
+            Sub()
+                Transform.BeginAnimation(TranslateTransform.YProperty, Nothing)
+                RestoreNavigationPose(Host)
+            End Sub
+        Transform.BeginAnimation(TranslateTransform.YProperty, Motion, HandoffBehavior.SnapshotAndReplace)
     End Sub
 
     Public Sub MountLeftPage(Host As Border, Target As MyPageLeft)

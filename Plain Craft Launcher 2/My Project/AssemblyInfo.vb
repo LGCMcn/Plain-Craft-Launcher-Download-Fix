@@ -8,7 +8,7 @@ Imports System.Runtime.InteropServices
 
 '查看程序集特性的值
 
-<Assembly: AssemblyTitle("Plain Craft Launcher (PCL) LGCMcn 下载修复版")>
+<Assembly: AssemblyTitle("Plain Craft Launcher (PCL) · Download Fix")>
 <Assembly: AssemblyDescription("Minecraft 启动器")>
 <Assembly: AssemblyCompany("")>
 <Assembly: AssemblyProduct("Plain Craft Launcher")>
@@ -52,7 +52,7 @@ Imports System.Runtime.InteropServices
 ' 方法是按如下所示使用“*”
 
 <Assembly: AssemblyVersion("2.99.0.0")>
-<Assembly: AssemblyFileVersion("1.2.5.0")>
+<Assembly: AssemblyFileVersion("1.2.6.0")>
 <Assembly: NeutralResourcesLanguage("")>
 
-<Assembly: AssemblyInformationalVersion("1.2.5+upstream.2.99.0.0")>
+<Assembly: AssemblyInformationalVersion("1.2.6+upstream.2.99.0.0")>

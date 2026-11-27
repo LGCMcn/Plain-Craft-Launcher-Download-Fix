@@ -1,6 +1,6 @@
-# Plain Craft Launcher (PCL) LGCMcn 下载修复版
+# Plain Craft Launcher (PCL) · Download Fix
 
-LGCMcn 基于 PCL 公开代码独立修改的第三方版本。原作者为龙腾猫跃及原项目贡献者；原许可和署名保留。本版本与官方无隶属关系。
+LGCMcn 基于 PCL2 公开代码独立修改的第三方版本，产品名称为 Plain Craft Launcher (PCL) · Download Fix。原作者为龙腾猫跃及原项目贡献者；原许可和署名保留。本版本与官方无隶属关系。
 
 恢复 Minecraft 下载入口，支持 Mojang／BMCLAPI、Modrinth／CurseForge 的独立配置；补齐公开联机代码的本地配置、解压和 CLI 调用。由于原 MCIM 镜像实测停服，默认直接访问官方服务。
 

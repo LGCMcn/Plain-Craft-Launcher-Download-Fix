@@ -33,3 +33,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+## 名称与许可证执行
+
+当前产品显示名称为 **Plain Craft Launcher (PCL) · Download Fix**，其中 `Download Fix` 表示 LGCMcn 的第三方修改范围。主页、关于页、发行包和宣传片均使用这一第三方后缀，不把本项目描述为 PCL 官方后续版本。
+
+本项目按上游《PCL 分发有限许可》和《PCL 存储库合理使用指南》执行：保留原作者署名、赞助链接、正版购买劝导、蓝色主色调和本文件；公开本仓库源代码；第三方发布、维护和问题承担由 LGCMcn 负责。

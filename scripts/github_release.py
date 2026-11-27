@@ -55,7 +55,7 @@ def label_history(client, output, apply):
         if release['tag_name'] not in versions:
             continue
         version, withdrawn = versions[release['tag_name']]
-        title = 'v' + version + ' · Plain Craft Launcher (PCL) LGCMcn 下载修复版' + ('（已撤回）' if withdrawn else '')
+        title = 'v' + version + ' · Plain Craft Launcher (PCL) · Download Fix' + ('（已撤回）' if withdrawn else '')
         body = release.get('body', '')
         if '<!-- release-version -->' in body:
             body = body.split('<!-- /release-version -->', 1)[-1].lstrip()
