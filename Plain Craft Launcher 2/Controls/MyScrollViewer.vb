@@ -12,8 +12,21 @@ Public Class MyScrollViewer
         "AnimatedOffset", GetType(Double), GetType(MyScrollViewer), New PropertyMetadata(0.0,
         Sub(Sender, Args)
             Dim Viewer = CType(Sender, MyScrollViewer)
-            If Not Viewer.SuppressOffset Then Viewer.ScrollToVerticalOffset(CDbl(Args.NewValue))
+            If Not Viewer.SuppressOffset Then Viewer.ApplyAnimatedOffset(CDbl(Args.NewValue))
         End Sub))
+
+    Private Sub ApplyAnimatedOffset(Offset As Double)
+        MyBase.ScrollToVerticalOffset(Offset)
+    End Sub
+
+    Public Shadows Sub ScrollToVerticalOffset(Offset As Double)
+        If Double.IsNaN(Offset) OrElse Double.IsInfinity(Offset) Then Return
+        StopSmoothScroll()
+        Dim Destination = Math.Max(0, Math.Min(ScrollableHeight, Offset))
+        MyBase.ScrollToVerticalOffset(Destination)
+        TargetOffset = Destination
+        HasPendingDirectOffset = Math.Abs(Destination - VerticalOffset) >= 0.25
+    End Sub
 
     Private Sub PreviewWheel(sender As Object, e As MouseWheelEventArgs) Handles Me.PreviewMouseWheel
         If e.Delta = 0 OrElse ActualHeight = 0 OrElse ScrollableHeight <= 0 OrElse SystemParameters.WheelScrollLines = 0 Then Return
@@ -44,7 +57,7 @@ Public Class MyScrollViewer
         StopSmoothScroll() : TargetOffset = Destination
         If Not NavigationScrollEnabled() OrElse Math.Abs(Destination - Current) < 0.25 Then
             HasPendingDirectOffset = Math.Abs(Destination - Current) >= 0.25
-            ScrollToVerticalOffset(Destination) : Return
+            ApplyAnimatedOffset(Destination) : Return
         End If
         IsScrolling = True
         Dim Generation = ScrollGeneration
@@ -56,7 +69,7 @@ Public Class MyScrollViewer
                        RemoveHandler Motion.Completed, Finished
                        If Generation <> ScrollGeneration Then Return
                        StopSmoothScroll() : TargetOffset = Destination
-                       ScrollToVerticalOffset(Destination)
+                       ApplyAnimatedOffset(Destination)
                    End Sub
         AddHandler Motion.Completed, Finished
         BeginAnimation(AnimatedOffsetProperty, Motion, HandoffBehavior.SnapshotAndReplace)
@@ -74,7 +87,7 @@ Public Class MyScrollViewer
         End Get
     End Property
     Public Shadows Sub ScrollToHome()
-        StopSmoothScroll() : MyBase.ScrollToHome()
+        StopSmoothScroll() : MyBase.ScrollToHome() : TargetOffset = 0
     End Sub
     Private Sub InterruptInput() Handles Me.PreviewMouseDown, Me.PreviewKeyDown, Me.Unloaded
         StopSmoothScroll()

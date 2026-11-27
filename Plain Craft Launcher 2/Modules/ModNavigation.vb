@@ -55,6 +55,13 @@ Friend Module ModNavigation
         End Function
     End Class
 
+    Private NotInheritable Class CachedNavigationMotionState
+        Public Transform As TranslateTransform
+        Public Motion As DoubleAnimation
+        Public Completed As EventHandler
+        Public Unloaded As RoutedEventHandler
+    End Class
+
     Private Function GetDeck(Host As Border) As NavigationDeck
         Dim Deck = TryCast(Host.Child, NavigationDeck)
         If Deck IsNot Nothing Then Return Deck
@@ -90,6 +97,16 @@ Friend Module ModNavigation
     End Sub
     Private ReadOnly PendingEnterProperty As DependencyProperty = DependencyProperty.RegisterAttached("PendingEnter", GetType(DispatcherOperation), GetType(MyPageRight))
     Private ReadOnly PendingPoseProperty As DependencyProperty = DependencyProperty.RegisterAttached("PendingPose", GetType(Transform), GetType(MyPageRight))
+    Private ReadOnly CachedNavigationMotionProperty As DependencyProperty = DependencyProperty.RegisterAttached("CachedNavigationMotion", GetType(CachedNavigationMotionState), GetType(MyPageRight))
+
+    Private Sub CancelCachedNavigationEntry(Host As Border)
+        Dim State = TryCast(Host.GetValue(CachedNavigationMotionProperty), CachedNavigationMotionState)
+        If State Is Nothing Then Return
+        If State.Motion IsNot Nothing AndAlso State.Completed IsNot Nothing Then RemoveHandler State.Motion.Completed, State.Completed
+        If State.Unloaded IsNot Nothing Then RemoveHandler Host.Unloaded, State.Unloaded
+        If State.Transform IsNot Nothing Then State.Transform.BeginAnimation(TranslateTransform.YProperty, Nothing, HandoffBehavior.SnapshotAndReplace)
+        Host.ClearValue(CachedNavigationMotionProperty)
+    End Sub
 
     Private Sub RestoreNavigationPose(Host As Border)
         If Host.ReadLocalValue(PendingPoseProperty) Is DependencyProperty.UnsetValue Then Return
@@ -131,6 +148,7 @@ Friend Module ModNavigation
     End Sub
 
     Friend Sub WarmPageLayout(Page As MyPageRight)
+        Page.RetainNavigationLayout = True
         '构造完成后模板仍可能延迟到第一次绘制；提前完成常用页面的模板与布局。
         Dim Size As New Size(Math.Max(320, Settings.Get(Of Integer)("WindowWidth") - 176), Math.Max(240, Settings.Get(Of Integer)("WindowHeight") - 84))
         Page.PrepareNavigationLayout()
@@ -161,6 +179,7 @@ Friend Module ModNavigation
         Dim Pending = TryCast(Host.GetValue(PendingEnterProperty), DispatcherOperation)
         If Pending IsNot Nothing AndAlso Pending.Status = DispatcherOperationStatus.Pending Then Pending.Abort()
         Host.ClearValue(PendingEnterProperty)
+        CancelCachedNavigationEntry(Host)
         RestoreNavigationPose(Host)
         Dim Deck = GetDeck(Host)
         Dim Previous = Deck.ActivePage
@@ -182,6 +201,25 @@ Friend Module ModNavigation
         End If
         Host.Opacity = 1
         Deck.Activate(Target) : Host.Background = Nothing
+
+        '缓存且已加载的页面先启动轻量容器动画，再异步刷新页面数据，避免刷新回调压住首帧反馈。
+        If Reused AndAlso Target.IsLoaded AndAlso Target.PageState <> MyPageRight.PageStates.Empty Then
+            AnimateCachedNavigationEntry(Host)
+            Dim NotifyOperation = Host.Dispatcher.BeginInvoke(DispatcherPriority.Background, New Action(
+                Sub()
+                    If Not Object.ReferenceEquals(GetCurrentRightPage(Host), Target) Then Return
+                    Host.ClearValue(PendingEnterProperty)
+                    Try
+                        Target.NotifyNavigationActivated()
+                    Catch
+                        If Object.ReferenceEquals(GetCurrentRightPage(Host), Target) Then RestoreNavigationPose(Host)
+                        Throw
+                    End Try
+                End Sub))
+            Host.SetValue(PendingEnterProperty, NotifyOperation)
+            Return
+        End If
+
         '等待 WPF 的 Loaded 队列，不再等待退出动画或固定毫秒延迟。
         Dim Enter As New Action(
             Sub()
@@ -189,13 +227,12 @@ Friend Module ModNavigation
                 Host.ClearValue(PendingEnterProperty)
                 Dim ResumeCachedPage = Reused AndAlso Target.IsLoaded AndAlso Target.PageState <> MyPageRight.PageStates.Empty
                 Try
+                    If ResumeCachedPage Then AnimateCachedNavigationEntry(Host)
                     If Reused Then Target.NotifyNavigationActivated()
                     If Not ResumeCachedPage AndAlso Target.PageState = MyPageRight.PageStates.Empty Then
                         Target.PageOnEnter()
                     End If
-                    If ResumeCachedPage Then
-                        AnimateCachedNavigationEntry(Host)
-                    ElseIf Object.ReferenceEquals(GetCurrentRightPage(Host), Target) Then
+                    If Not ResumeCachedPage AndAlso Object.ReferenceEquals(GetCurrentRightPage(Host), Target) Then
                         RestoreNavigationPose(Host)
                     End If
                 Catch
@@ -212,6 +249,7 @@ Friend Module ModNavigation
 
     '缓存页重新显示时只移动宿主 Border，避免再次遍历整棵控件树并重建页面入场动画。
     Private Sub AnimateCachedNavigationEntry(Host As Border)
+        CancelCachedNavigationEntry(Host)
         If Not NavigationMotionEnabled() Then
             RestoreNavigationPose(Host)
             Return
@@ -221,14 +259,24 @@ Friend Module ModNavigation
             RestoreNavigationPose(Host)
             Return
         End If
+        Dim State As New CachedNavigationMotionState With {.Transform = Transform}
         Dim Motion As New DoubleAnimation(Transform.Y, 0, TimeSpan.FromMilliseconds(120)) With {
             .EasingFunction = New QuadraticEase With {.EasingMode = EasingMode.EaseOut},
             .FillBehavior = FillBehavior.Stop}
-        AddHandler Motion.Completed,
-            Sub()
-                Transform.BeginAnimation(TranslateTransform.YProperty, Nothing)
-                RestoreNavigationPose(Host)
-            End Sub
+        State.Motion = Motion
+        State.Completed = Sub()
+                                 If Not Object.ReferenceEquals(Host.GetValue(CachedNavigationMotionProperty), State) Then Return
+                                 CancelCachedNavigationEntry(Host)
+                                 RestoreNavigationPose(Host)
+                             End Sub
+        State.Unloaded = Sub(sender, args)
+                             If Not Object.ReferenceEquals(Host.GetValue(CachedNavigationMotionProperty), State) Then Return
+                             CancelCachedNavigationEntry(Host)
+                             RestoreNavigationPose(Host)
+                         End Sub
+        Host.SetValue(CachedNavigationMotionProperty, State)
+        AddHandler Motion.Completed, State.Completed
+        AddHandler Host.Unloaded, State.Unloaded
         Transform.BeginAnimation(TranslateTransform.YProperty, Motion, HandoffBehavior.SnapshotAndReplace)
     End Sub
 

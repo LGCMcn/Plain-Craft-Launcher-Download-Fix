@@ -1,23 +1,21 @@
 # 项目分析与验证
 
-记录日期：2026-10-20（Asia/Shanghai）。
+记录日期：2026-11-28（Asia/Shanghai）。
 
-## v1.2.6 发布补充（2026-11-28）
+## v1.2.8 更新记录
 
-本次仅保留下载、个性化和进阶动画修复；上游功能、作者署名、赞助链接与蓝色主题约束继续保留。
+本版基于官方公开源码 2.99.0.1，名称统一为 `Plain Craft Launcher (PCL) · Download Fix`，按上游许可保留第三方声明、原作者署名、赞助入口和蓝色主色。
 
-- [ + ] 缓存页重新进入时保留已完成的页面状态，只刷新导航激活事件。
-- [ + ] 页面过渡改为宿主级轻量位移动画，避免重复遍历整棵控件树。
-- [ - ] 导航页面工作延后到当前输入帧之后，减少胶囊反馈被重型布局阻塞。
-- [ ? ] 实机反复切换的长帧仍需多设备复核，不能宣称所有机器都无卡顿。
+- [ + ] 保留 Modrinth 搜索、Mod 文件下载与镜像配置，下载流程继续校验文件大小和哈希。
+- [ + ] 保留背景、蓝色主题、平滑滚动与关闭／最小化等可选界面动效。
+- [ - ] 顶部导航不再把页面挂载推迟到后台队列，胶囊和页面在同一个点击周期内响应。
+- [ - ] 恢复官方源码中的游戏版本清单地址；Minecraft 本体下载入口保持关闭，网络烟测只验证 Mod 文件。
+- [ ? ] 尚未解决：自动化桌面测量覆盖本机与固定分辨率，尚未覆盖不同显卡、系统缩放和长时间实际操作；不能据此承诺所有设备都无卡顿或内存问题。
 
-## 历史 v1.2.4 发布补充（2026-10-22）
-
-**[ ? ] 顶部胶囊和页面反复切换仍有明显卡顿或响应延迟；候选 7 实际体验仍未通过流畅度验收。** 本次先发布当前功能，暂停性能修复，后续再处理。实现与测量边界见 [界面性能记录](https://github.com/LGCMcn/PCL3_ModDownloadFix/blob/main/docs/ui-performance.md)，更新条目见 [发行说明](https://github.com/LGCMcn/PCL3_ModDownloadFix/blob/main/docs/releases/v1.2.4.md)。下面保留早期分析与当时的验证记录，不作为 v1.2.4 的完整验收结论。
-
+后续章节保留早期版本的架构和排查记录，作为历史资料。旧版测量结果不代表 v1.2.8 的测试结论。
 ## 来源与快照
 
-仓库：https://github.com/LGCMcn/PCL3_ModDownloadFix
+仓库：https://github.com/LGCMcn/Plain-Craft-Launcher-Download-Fix
 
 来源分支：main；下载归档中记录的提交：`6b9a50df911c9d68b69b24c979efba477fb14b67`。
 
@@ -132,7 +130,7 @@ MCIM 两个 API 路径返回 HTTP 503；另取项目详情确认响应页面显�
 
 ## 外部资料
 
-- 原仓库：https://github.com/LGCMcn/PCL3_ModDownloadFix
+- 原仓库：https://github.com/LGCMcn/Plain-Craft-Launcher-Download-Fix
 - Modrinth 官方 API：https://docs.modrinth.com/api/
 - CurseForge 官方 API：https://docs.curseforge.com/rest-api/
 - CurseForge CDN 鉴权公告：https://blog.curseforge.com/introducing-api-key-authentication-for-curseforge-file-downloads/
@@ -145,8 +143,8 @@ MCIM 两个 API 路径返回 HTTP 503；另取项目详情确认响应页面显�
 从 Git 克隆时需要保留 MeloongCore 子模块：
 
 ```powershell
-git clone --recurse-submodules https://github.com/LGCMcn/PCL3_ModDownloadFix.git
-cd PCL3_ModDownloadFix
+git clone --recurse-submodules https://github.com/LGCMcn/Plain-Craft-Launcher-Download-Fix.git
+cd Plain-Craft-Launcher-Download-Fix
 .\build.ps1 -Configuration Release
 .\tests\run-smoke-tests.ps1
 ```

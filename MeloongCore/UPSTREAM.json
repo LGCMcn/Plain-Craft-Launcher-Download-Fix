@@ -1,5 +1,5 @@
 {
   "repository": "https://github.com/Meloong-Git/MeloongCore",
-  "commit": "98157d65c7627721c816c02e8be96ac4fe61d615",
-  "local_changes": "Nonfunctional comment cleanup; original licensing and attribution retained."
+  "commit": "4c60c2962c3b50bc3fe96ed5dd9259b980173580",
+  "local_changes": "Removed a nonfunctional upstream comment; production code is unchanged."
 }

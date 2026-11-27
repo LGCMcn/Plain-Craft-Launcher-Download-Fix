@@ -4,7 +4,7 @@ Imports System.Xml.Linq
 
 '本分支仅跟踪维护者项目的正式发行版，不连接原作者的更新服务。
 Friend Module ModProjectUpdate
-    Public Const ProjectRepository As String = "LGCMcn/PCL3_ModDownloadFix"
+    Public Const ProjectRepository As String = "LGCMcn/Plain-Craft-Launcher-Download-Fix"
     Public Const ProjectReleaseApi As String = "https://api.github.com/repos/" & ProjectRepository & "/releases/latest"
     Public Const ReleaseExecutable As String = "Plain Craft Launcher (PCL) Download Fix.exe"
     Public Const ReleaseArchive As String = "PCL.DownloadFix.Windows-x64.zip"

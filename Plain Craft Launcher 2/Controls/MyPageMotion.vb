@@ -51,7 +51,7 @@ Friend NotInheritable Class MyPageMotion
         Preparation?.Dispose() : Preparation = Nothing
         For Each State In Items
             Dim Element = State.Element
-            Dim Slide As New DoubleAnimation(State.Offset, 0, TimeSpan.FromMilliseconds(180)) With {.EasingFunction = New QuadraticEase With {.EasingMode = EasingMode.EaseOut}, .FillBehavior = FillBehavior.Stop}
+            Dim Slide As New DoubleAnimation(State.Offset, 0, TimeSpan.FromMilliseconds(130)) With {.EasingFunction = New QuadraticEase With {.EasingMode = EasingMode.EaseOut}, .FillBehavior = FillBehavior.Stop}
             If Object.ReferenceEquals(State, Items(Items.Count - 1)) Then
                 EndingMotion = Slide : Finished = Sub() Finish()
                 AddHandler Slide.Completed, Finished

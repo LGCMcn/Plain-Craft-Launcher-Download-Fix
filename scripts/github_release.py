@@ -9,7 +9,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-REPOSITORY = 'LGCMcn/PCL3_ModDownloadFix'
+REPOSITORY = 'LGCMcn/Plain-Craft-Launcher-Download-Fix'
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *_):

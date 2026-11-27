@@ -121,6 +121,8 @@ Public Class MyCheckBox
 
     '点击事件
 
+    Private Const AnimationTimeOfPress As Integer = 100
+    Private Const AnimationTimeOfRelease As Integer = 140
     Private MouseDowned As Boolean = False
     Private Sub Checkbox_MouseUp() Handles Me.MouseLeftButtonUp
         If Not MouseDowned Then Return
@@ -135,11 +137,11 @@ Public Class MyCheckBox
         AniStart(AaColor(ShapeBorder, Border.BackgroundProperty, "ColorBrushBg1", 100), "MyCheckBox Background " & Uuid)
         If Checked Then
             AniStart({
-                     AaScale(ShapeBorder, 16.5 - ShapeBorder.Width, 1000, , New AniEaseOutFluent(AniEasePower.Strong), Absolute:=True),
-                     AaScaleTransform(ShapeCheck, 0.9 - CType(ShapeCheck.RenderTransform, ScaleTransform).ScaleX, 1000, , New AniEaseOutFluent(AniEasePower.Strong))
+                     AaScale(ShapeBorder, 16.5 - ShapeBorder.Width, AnimationTimeOfPress, , New AniEaseOutFluent(AniEasePower.Strong), Absolute:=True),
+                     AaScaleTransform(ShapeCheck, 0.9 - CType(ShapeCheck.RenderTransform, ScaleTransform).ScaleX, AnimationTimeOfPress, , New AniEaseOutFluent(AniEasePower.Strong))
                  }, "MyCheckBox Scale " & Uuid)
         Else
-            AniStart(AaScale(ShapeBorder, 16.5 - ShapeBorder.Width, 1000, , New AniEaseOutFluent(AniEasePower.Strong), Absolute:=True), "MyCheckBox Scale " & Uuid)
+            AniStart(AaScale(ShapeBorder, 16.5 - ShapeBorder.Width, AnimationTimeOfPress, , New AniEaseOutFluent(AniEasePower.Strong), Absolute:=True), "MyCheckBox Scale " & Uuid)
         End If
     End Sub
     Private Sub Checkbox_MouseLeave() Handles Me.MouseLeave
@@ -148,11 +150,11 @@ Public Class MyCheckBox
         AniStart(AaColor(ShapeBorder, Border.BackgroundProperty, "ColorBrushHalfWhite", 100), "MyCheckBox Background " & Uuid)
         If Checked Then
             AniStart({
-                     AaScale(ShapeBorder, 18 - ShapeBorder.Width, 400, , New AniEaseOutFluent(AniEasePower.Strong), Absolute:=True),
-                     AaScaleTransform(ShapeCheck, 1 - CType(ShapeCheck.RenderTransform, ScaleTransform).ScaleX, 500, , New AniEaseOutFluent(AniEasePower.Strong))
+                     AaScale(ShapeBorder, 18 - ShapeBorder.Width, AnimationTimeOfRelease, , New AniEaseOutFluent(AniEasePower.Strong), Absolute:=True),
+                     AaScaleTransform(ShapeCheck, 1 - CType(ShapeCheck.RenderTransform, ScaleTransform).ScaleX, AnimationTimeOfRelease, , New AniEaseOutFluent(AniEasePower.Strong))
                  }, "MyCheckBox Scale " & Uuid)
         Else
-            AniStart(AaScale(ShapeBorder, 18 - ShapeBorder.Width, 400, , New AniEaseOutFluent(AniEasePower.Strong), Absolute:=True), "MyCheckBox Scale " & Uuid)
+            AniStart(AaScale(ShapeBorder, 18 - ShapeBorder.Width, AnimationTimeOfRelease, , New AniEaseOutFluent(AniEasePower.Strong), Absolute:=True), "MyCheckBox Scale " & Uuid)
         End If
     End Sub
 

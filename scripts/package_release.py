@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import zipfile
 
-VERSION = '1.2.6'
+VERSION = '1.2.8'
 EXECUTABLE = 'Plain Craft Launcher (PCL) Download Fix.exe'
 
 def sha(path):
@@ -43,9 +43,9 @@ def main():
         (portable/title).write_text((repo/'docs'/document).read_text(encoding='utf-8').replace(old,new), encoding='utf-8')
     (portable/'组件').mkdir(exist_ok=True)
     shutil.copy2(args.component, portable/'组件/easytier-windows-x86_64-v2.6.4.zip')
-    save(portable/'PCL.Release.json', dict(version=VERSION, file_version='1.2.6.0', tag='v'+VERSION, source_commit=commit,
+    save(portable/'PCL.Release.json', dict(version=VERSION, file_version='1.2.8.0', tag='v'+VERSION, source_commit=commit,
         known_issues=['ui_navigation_stutter', 'microsoft_owner_authorization_required', 'curseforge_key_required'],
-        upstream_source_version='2.99.0.0', repository='LGCMcn/PCL3_ModDownloadFix', third_party=True,
+        upstream_source_version='2.99.0.1', repository='LGCMcn/Plain-Craft-Launcher-Download-Fix', third_party=True,
         official_release=False, windows_theme='blue', microsoft_app_authorization='owner_application_required'))
     save(portable/'SHA256SUMS.json', {p.relative_to(portable).as_posix():sha(p) for p in sorted(portable.rglob('*')) if p.is_file() and p.name!='SHA256SUMS.json'})
     runtime = directory/'PCL.DownloadFix.Windows-x64.zip'

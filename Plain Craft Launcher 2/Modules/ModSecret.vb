@@ -3,8 +3,8 @@
 Friend Module ModSecret
 
     '标注 PCL 的不同分支，仅用于替换标记
-    Public Const DownloadFixVersion As String = "1.2.6"
-    Public Const VersionBranchMain As String = "Plain Craft Launcher (PCL) · Download Fix v1.2.6"
+    Public Const DownloadFixVersion As String = "1.2.8"
+    Public Const VersionBranchMain As String = "Plain Craft Launcher (PCL) · Download Fix v1.2.8"
     '在开源版的注册表与常规版的注册表隔离，以防数据冲突
     Public Const RegFolder As String = "PCLDownloadFix"
     '用于微软登录的 ClientId
@@ -26,7 +26,7 @@ Friend Module ModSecret
 
 #Region "网络鉴权"
 
-    Public Const RestrictMcDownload As Boolean = False
+    Public Const RestrictMcDownload As Boolean = True
     Friend Function SecretCdnSign(UrlWithMark As String) As String
         If UrlWithMark.EndsWithF("{CDN}") Then UrlWithMark = UrlWithMark.Substring(0, UrlWithMark.Length - 5)
         Return ResolveServiceUrl(UrlWithMark.Replace(" ", "%20"))
@@ -41,7 +41,7 @@ Friend Module ModSecret
             ElseIf SimulateBrowserHeaders Then
                 Req.Headers.Add("User-Agent", $"PCL2/{VersionBaseName}.{CInt(BuildType)} Mozilla/5.0 AppleWebKit/537.36 Chrome/63.0.3239.132 Safari/537.36")
             Else
-                Req.Headers.Add("User-Agent", $"PCLDownloadFix/{VersionBaseName} (LGCMcn; +https://github.com/LGCMcn/PCL3_ModDownloadFix)")
+                Req.Headers.Add("User-Agent", $"PCLDownloadFix/{VersionBaseName} (LGCMcn; +https://github.com/LGCMcn/Plain-Craft-Launcher-Download-Fix)")
             End If
         End If
         If (IsCurseForgeApi(Url) OrElse IsCurseForgeDownload(Url)) AndAlso Not String.IsNullOrWhiteSpace(CurseForgeAPIKey) Then
@@ -168,7 +168,7 @@ Friend Module ModSecret
 #Region "更新"
 
     Friend Sub UpdateCheckByButton()
-        OpenWebsite("https://github.com/LGCMcn/PCL3_ModDownloadFix/releases")
+        OpenWebsite("https://github.com/LGCMcn/Plain-Craft-Launcher-Download-Fix/releases")
     End Sub
 
     Friend IsUpdateWaitingRestart As Boolean = False

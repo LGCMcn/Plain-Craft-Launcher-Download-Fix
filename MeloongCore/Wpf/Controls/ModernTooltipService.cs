@@ -1,3 +1,4 @@
+// 此文件主体由 AI 生成，应作为独立模块，尽量减少与其他内容的耦合。
 // 使用 ModernTooltipService 接管后，TooltipService 仅有 IsEnabled、ShowOnDisabled、InitialShowDelay 仍然有效，其他属性不再生效。
 
 using System.ComponentModel;

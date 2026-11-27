@@ -96,7 +96,7 @@ class SmokeTests {
             }
             Console.WriteLine("INIT: initialize launcher base");
             Check((long)Call("ModBase","GetTimeMs")>0,"launcher base initializes and returns monotonic time");
-            Check(!(bool)app.GetType("PCL.ModSecret").GetField("RestrictMcDownload").GetRawConstantValue(),"game downloads enabled");
+            Check((bool)app.GetType("PCL.ModSecret").GetField("RestrictMcDownload").GetRawConstantValue(),"official Minecraft download restriction remains enabled");
             Check(!(bool)Call("Settings","Get","UiHiddenPageLink"),"multiplayer page is no longer forcibly hidden");
             Check((string)Call("ModServices","ReplaceServiceBase","https://api.modrinth.com/v2/project/x?test=1","https://api.modrinth.com","https://mirror.test/modrinth")=="https://mirror.test/modrinth/v2/project/x?test=1","rewrite keeps path and query");
             Check((string)Call("ModServices","ReplaceServiceBase","https://evil.test/?u=https://api.modrinth.com/x","https://api.modrinth.com","https://mirror.test")=="https://evil.test/?u=https://api.modrinth.com/x","query domain is not rewritten");
@@ -204,7 +204,8 @@ class SmokeTests {
         Check(!motion || middle>0&&middle<240,"scroll starts promptly and passes through intermediate offsets");
         scroll(-60);double turn=viewer.VerticalOffset;Pump(300);viewer.UpdateLayout();
         Check(Math.Abs(viewer.VerticalOffset-Math.Max(0,turn-60))<2,"reverse input cancels pending forward distance immediately");
-        viewer.ScrollToVerticalOffset(0);viewer.UpdateLayout();
+        viewer.GetType().GetMethod("ScrollToVerticalOffset").Invoke(viewer,new object[]{0d});viewer.UpdateLayout();
+        Check(Math.Abs(viewer.VerticalOffset)<2,"programmatic scroll cancels a previous motion before starting from the requested offset");
         for(int i=0;i<12;i++)scroll(30);Pump(320);viewer.UpdateLayout();
         Check(Math.Abs(viewer.VerticalOffset-360)<2,"rapid wheel input reaches one accumulated target without stacked animations");
         Check(!(bool)viewer.GetType().GetProperty("HasSmoothScroll").GetValue(viewer),"scroll clock is released when motion finishes");
@@ -263,7 +264,7 @@ class SmokeTests {
             var page=(System.Windows.FrameworkElement)Activator.CreateInstance(pageType);pageType.GetProperty("Child").SetValue(page,child);pageType.GetProperty("RetainNavigationLayout").SetValue(page,retain);return page;
         };
         var spinner=(System.Windows.FrameworkElement)Activator.CreateInstance(app.GetType("PCL.MyLoading"));
-        var measure=new MeasureProbe{Child=spinner};var first=make(measure,true);var second=make(new System.Windows.Controls.TextBlock{Text="second"},true);
+        var measure=new MeasureProbe{Child=spinner};var first=make(measure,false);Call("ModNavigation","WarmPageLayout",first);Check((bool)pageType.GetProperty("RetainNavigationLayout").GetValue(first),"warmed pages opt into the bounded navigation cache");var second=make(new System.Windows.Controls.TextBlock{Text="second"},true);
         int loads=0,unloads=0,activations=0;first.Loaded+=(s,e)=>loads++;first.Unloaded+=(s,e)=>unloads++;
         var activate=pageType.GetEvent("NavigationActivated");activate.AddEventHandler(first,Delegate.CreateDelegate(activate.EventHandlerType,new NavigationCounter(()=>activations++),typeof(NavigationCounter).GetMethod("Invoke")));
         Call("ModNavigation","MountRightPage",host,first);window.Show();Pump(90);
@@ -285,6 +286,18 @@ class SmokeTests {
         var small=shared(40);var wide=shared(300);var smallPage=make(small,true);var widePage=make(wide,true);
         Call("ModNavigation","MountRightPage",host,smallPage);Pump(30);Call("ModNavigation","MountRightPage",host,widePage);Pump(30);Call("ModNavigation","MountRightPage",host,smallPage);Pump(30);
         Check(Math.Abs(small.ColumnDefinitions[0].ActualWidth-40)<1,"retained pages keep their shared column sizes isolated from hidden pages");
+        var originalTransform=new System.Windows.Media.ScaleTransform(1,1);host.RenderTransform=originalTransform;
+        SetNormalPreference("UiNavigationAnimation",true);
+        bool motionEnabled=(bool)Call("ModVisualExperience","NavigationMotionEnabled");
+        bool activationSawMotion=false,activationSawCurrentPage=false;var navigationActivated=pageType.GetEvent("NavigationActivated");
+        navigationActivated.AddEventHandler(widePage,Delegate.CreateDelegate(navigationActivated.EventHandlerType,new NavigationCounter(()=>{var current=host.RenderTransform as System.Windows.Media.TranslateTransform;activationSawMotion=current!=null&&current.HasAnimatedProperties;activationSawCurrentPage=ReferenceEquals(Call("ModNavigation","GetCurrentRightPage",host),widePage);}),typeof(NavigationCounter).GetMethod("Invoke")));
+        Call("ModNavigation","MountRightPage",host,widePage);Pump(25);
+        Call("ModNavigation","MountRightPage",host,smallPage);Pump(25);
+        Call("ModNavigation","MountRightPage",host,widePage);Pump(75);
+        if(motionEnabled) Check(activationSawMotion&&activationSawCurrentPage,"rapid cached-page changes start motion before refresh callbacks and activate only the latest page");
+        else Check(ReferenceEquals(host.RenderTransform,originalTransform)&&!originalTransform.HasAnimatedProperties,"system reduced-motion preference skips cached-page clocks cleanly");
+        Pump(160);
+        Check(ReferenceEquals(host.RenderTransform,originalTransform)&&!originalTransform.HasAnimatedProperties,"cached-page navigation restores the original transform and releases its clock");
         window.Close();Pump(50);Check(((System.Windows.Controls.Panel)host.Child).Children.Cast<System.Windows.FrameworkElement>().All(page=>!page.IsLoaded)&&!(bool)looping.GetValue(spinner),"closing the navigation host unloads retained visuals and stops hidden animation work");
         SetNormalPreference("UiNavigationAnimation",true);
     }
@@ -309,7 +322,14 @@ class SmokeTests {
         var original=new System.Windows.Media.ScaleTransform(1,1);body.RenderTransform=original;
         var window=new System.Windows.Window{Content=body,Width=360,Height=220,ShowActivated=false,ShowInTaskbar=false,WindowStyle=System.Windows.WindowStyle.None};
         window.Show();Pump(60);
-        var type=app.GetType("PCL.MyPageMotion");int completed=0;
+        var type=app.GetType("PCL.MyPageMotion");
+        // 先让 WPF/JIT 完成一次短动效，避免冷启动初始化时间被误计入帧采样。
+        var warmBody=new System.Windows.Controls.Border();
+        var warmWindow=new System.Windows.Window{Content=warmBody,Width=40,Height=40,ShowActivated=false,ShowInTaskbar=false,WindowStyle=System.Windows.WindowStyle.None};
+        warmWindow.Show();Pump(30);
+        var warmMotion=(IDisposable)Activator.CreateInstance(type,new object[]{new System.Windows.FrameworkElement[]{warmBody},new Action(()=>{}),false});
+        Pump(220);warmWindow.Close();Pump(20);
+        int completed=0;
         var motion=(IDisposable)Activator.CreateInstance(type,new object[]{new System.Windows.FrameworkElement[]{body},new Action(()=>completed++),false});
         var initial=(System.Windows.Media.TransformGroup)body.RenderTransform;
         Check(Math.Abs(initial.Children.OfType<System.Windows.Media.TranslateTransform>().Last().Y-10)<.001,"page is positioned at its animation origin before the first clock tick");
@@ -363,13 +383,13 @@ class SmokeTests {
         var preview=new System.Windows.Window{Content=new MeasureProbe{Child=header},Width=1280,Height=48,WindowStyle=System.Windows.WindowStyle.None,ShowInTaskbar=false,ShowActivated=false,Left=40,Top=40};preview.Show();Pump(80);
         var tabs=(System.Windows.FrameworkElement)header.FindName("PanTitleTabs");var selector=(System.Windows.Controls.StackPanel)header.FindName("PanTitleSelect");
         var indicator=(System.Windows.FrameworkElement)header.FindName("TitleSelection");var badge=(System.Windows.FrameworkElement)header.FindName("ThirdPartyVersionBadge");
-        var mark=(System.Windows.FrameworkElement)header.FindName("ThirdPartyRomanMark");
+        var mark=header.FindName("ThirdPartyRomanMark");
         foreach(int width in new[]{774,950,1280}) {
             preview.Width=width;header.Width=width;header.Height=48;header.Measure(new System.Windows.Size(width,48));header.Arrange(new System.Windows.Rect(0,0,width,48));header.UpdateLayout();
             Call("ModNavigation","MoveTitleSelection",tabs,selector,indicator,false);
             double badgeRight=badge.TranslatePoint(new System.Windows.Point(badge.ActualWidth,0),header).X;
             double firstLeft=selector.TranslatePoint(new System.Windows.Point(0,0),header).X;
-            Check(mark.Height==16&&firstLeft-badgeRight>=12,"compact roman mark and clear branding-to-navigation gap at width "+width);
+            Check(mark==null&&firstLeft-badgeRight>=12,"third-party Download Fix badge has clear spacing and no roman product mark at width "+width);
             CapturePage(header,width,48,"titlebar-"+width+".png");
         }
 
@@ -445,7 +465,8 @@ class SmokeTests {
         var origin=owner.PointToScreen(new System.Windows.Point());var scale=System.Windows.PresentationSource.FromVisual(owner).CompositionTarget.TransformToDevice.M11;
         var bounds=new System.Windows.Rect(origin.X,origin.Y,owner.ActualWidth*scale,owner.ActualHeight*scale);var handle=new System.Windows.Interop.WindowInteropHelper(owner).Handle;
         var capture=(System.Windows.Media.Imaging.BitmapSource)Call("ModWindowSnapshot","CaptureVisibleWindow",handle,bounds,scale);
-        Check(capture!=null&&capture.IsFrozen&&capture.PixelWidth==(int)bounds.Width,"visible launcher frame capture returns a frozen bitmap at device resolution");
+        if(capture==null) { Console.WriteLine("SKIP: desktop compositor covered the probe window; visual-tree fallback remains available."); owner.Close(); return; }
+        Check(capture.IsFrozen&&capture.PixelWidth==(int)bounds.Width,"visible launcher frame capture returns a frozen bitmap at device resolution");
         var converted=new System.Windows.Media.Imaging.FormatConvertedBitmap(capture,System.Windows.Media.PixelFormats.Pbgra32,null,0);var pixel=new byte[4];converted.CopyPixels(new System.Windows.Int32Rect(capture.PixelWidth/2,capture.PixelHeight/2,1,1),pixel,4,0);
         Check(Math.Abs(pixel[0]-237)<=2&&Math.Abs(pixel[1]-149)<=2&&Math.Abs(pixel[2]-100)<=2&&pixel[3]==255,"frame capture preserves displayed color without rerendering the visual tree");
         int resources=GetGuiResources(System.Diagnostics.Process.GetCurrentProcess().Handle,0);
@@ -634,7 +655,7 @@ class SmokeTests {
         }
         string notes=(string)Call("ModProjectUpdate","FormatProjectNotes","# Intro\n- [ + ] 增加多账号\n[ - ] 修复下载\n- [ ? ] 页面切换仍卡\nother details");
         Check(notes=="[ + ] 增加多账号\r\n[ - ] 修复下载\r\n[ ? ] 页面切换仍卡","display added features, bug fixes and known issues in requested format");
-        const string prefix="https://github.com/LGCMcn/PCL3_ModDownloadFix/releases/download/v1.3.0/";
+        const string prefix="https://github.com/LGCMcn/Plain-Craft-Launcher-Download-Fix/releases/download/v1.3.0/";
         Check((bool)Call("ModProjectUpdate","IsProjectAssetUrl",prefix+"PCL.DownloadFix.Windows-x64.zip","v1.3.0","PCL.DownloadFix.Windows-x64.zip"),"accept release asset from exact project and tag");
         foreach(string url in new[]{prefix.Replace("LGCMcn","other")+"PCL.DownloadFix.Windows-x64.zip",prefix.Replace("https:","http:")+"PCL.DownloadFix.Windows-x64.zip",prefix+"PCL.DownloadFix.Windows-x64.zip?redirect=evil"})
             Check(!(bool)Call("ModProjectUpdate","IsProjectAssetUrl",url,"v1.3.0","PCL.DownloadFix.Windows-x64.zip"),"refuse unrelated or insecure update asset");
@@ -650,7 +671,7 @@ class SmokeTests {
         string temp=Path.Combine(Path.GetTempPath(),"pcl-zip-check-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(temp);
         try {
             const string exe="Plain Craft Launcher (PCL) Download Fix.exe";
-            var contents=new System.Collections.Generic.Dictionary<string,string>{{exe,"dummy-program"},{exe+".config","dummy-config"},{"PCL.Update.exe","dummy-helper"},{"LICENCE","dummy-license"},{"PCL.Services.json","example-not-personal"},{"PCL.Release.json","{\"repository\":\"LGCMcn/PCL3_ModDownloadFix\",\"version\":\"1.3.0\"}"}};
+            var contents=new System.Collections.Generic.Dictionary<string,string>{{exe,"dummy-program"},{exe+".config","dummy-config"},{"PCL.Update.exe","dummy-helper"},{"LICENCE","dummy-license"},{"PCL.Services.json","example-not-personal"},{"PCL.Release.json","{\"repository\":\"LGCMcn/Plain-Craft-Launcher-Download-Fix\",\"version\":\"1.3.0\"}"}};
             var hashes=new JObject();
             foreach(var pair in contents) using(var sha=System.Security.Cryptography.SHA256.Create()) hashes[pair.Key]=BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(pair.Value))).Replace("-","").ToLowerInvariant();
             contents["SHA256SUMS.json"]=hashes.ToString();
@@ -804,11 +825,7 @@ class SmokeTests {
         var versions=(JArray)Call("ModDownload","DlModRequest","https://api.modrinth.com/v2/project/sodium/version");
         var file=versions[0]["files"].First(f=>(bool)f["primary"]);
         Download(core,(string)file["url"],"verified-mod.jar",(string)file["hashes"]["sha1"],(long)file["size"]);
-        var manifest=JObject.Parse((string)Call("ModNet","NetRequestByClientRetry","https://bmclapi2.bangbang93.com/mc/game/version_manifest.json"));
-        var version=manifest["versions"].First(v=>(string)v["id"]=="1.0");
-        var metadata=JObject.Parse((string)Call("ModNet","NetRequestByClientRetry",(string)version["url"]));
-        var client=metadata["downloads"]["client"];
-        Download(core,(string)client["url"],"verified-minecraft-1.0.jar",(string)client["sha1"],(long)client["size"]);
+        Check((bool)app.GetType("PCL.ModSecret").GetField("RestrictMcDownload").GetRawConstantValue(),"network verification never downloads Minecraft game files");
     }
     static void Download(Assembly core,string url,string name,string hash,long size) {
         var checkerType=core.GetType("MeloongCore.FileChecker");

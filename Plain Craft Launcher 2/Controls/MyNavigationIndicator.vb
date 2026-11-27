@@ -61,7 +61,7 @@ Public Class MyNavigationIndicator
         Pill.Opacity = 1
         If Not IsLoaded OrElse Not Animate OrElse Not AnimateMotion OrElse Not WasVisible Then Return
         '从当前可见位置续接，快速点击不会先跳到上一个目标。
-        Dim Duration = TimeSpan.FromMilliseconds(160)
+        Dim Duration = TimeSpan.FromMilliseconds(130)
         Dim Ease As New QuadraticEase With {.EasingMode = EasingMode.EaseOut}
         Dim Travel = X - OldX
         '首帧已经有少量位移，避免时钟的零进度帧看起来像点击未响应。

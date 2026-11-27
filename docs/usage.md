@@ -23,11 +23,11 @@
 
 ## Windows 个性化与版本标识
 
-本版遵循上游指南固定使用蓝色主色调，不提供免费赞助主题、自由主色或彩虹换色。旧主题设置会回到蓝色。背景图片、背景音乐、标题栏设置及自定义主页继续保留。主页 PCL 标识旁显示“Download Fix · v1.2.6”，正式名称保留 Plain Craft Launcher (PCL) 前缀与 LGCMcn 第三方后缀。
+本版遵循上游指南固定使用蓝色主色调，不提供免费赞助主题、自由主色或彩虹换色。旧主题设置会回到蓝色。背景图片、背景音乐、标题栏设置及自定义主页继续保留。主页标题栏显示“Plain Craft Launcher (PCL) · Download Fix · v1.2.8”，正式名称保留 Plain Craft Launcher (PCL) 前缀与 LGCMcn 第三方后缀。
 
 ## 界面效果与工具箱
 
-**[ ? ] v1.2.6 缓存页切换改为轻量宿主动效，偶发长帧仍需在更多设备上复核。** 可分别关闭“页面与导航动画”及“平滑滚动”减少动效。
+**[ ? ] v1.2.8 已调整顶部导航与页面同步响应；不同显卡、分辨率和缩放比例下的实际帧率仍需更多设备复核。** 可分别关闭“页面与导航动画”及“平滑滚动”减少动效。
 
 在“设置 → 个性化”或“更多 → 百宝箱”可以独立开关毛玻璃、启动动画、错误提示动画、图标状态动画、页面与导航动画、平滑滚动、关闭动画和最小化动画。毛玻璃默认开启，只模糊背景层；文字保持清晰。关闭系统动画或启用高对比度时减少效果；低渲染能力设备使用轻量背景。无需联网获取图标。Windows 版继续保持蓝色主调，不提供赞助主题换色。
 
@@ -135,7 +135,7 @@ CurseForge 官方 API 需要你自己的 API Key；其官方公告还说明 CDN 
 
 可直接用于申请的项目介绍（联系邮箱请填你自己的）：
 
-> Project: Plain Craft Launcher (PCL) Download Fix. Repository: https://github.com/LGCMcn/PCL3_ModDownloadFix. This is an independently maintained third-party Windows desktop launcher based on publicly available PCL source, retaining upstream attribution and licensing conditions. Authentication uses Microsoft's public-client device authorization flow, Xbox Live/XSTS and Minecraft Services. Users sign in on Microsoft-hosted pages with their own accounts; the launcher does not collect passwords or bypass game ownership checks. Refresh tokens are stored locally with Windows user-bound encryption. Please authorize our own application Client ID for Minecraft Java Edition authentication. Contact: [your email].
+> Project: Plain Craft Launcher (PCL) Download Fix. Repository: https://github.com/LGCMcn/Plain-Craft-Launcher-Download-Fix. This is an independently maintained third-party Windows desktop launcher based on publicly available PCL source, retaining upstream attribution and licensing conditions. Authentication uses Microsoft's public-client device authorization flow, Xbox Live/XSTS and Minecraft Services. Users sign in on Microsoft-hosted pages with their own accounts; the launcher does not collect passwords or bypass game ownership checks. Refresh tokens are stored locally with Windows user-bound encryption. Please authorize our own application Client ID for Minecraft Java Edition authentication. Contact: [your email].
 
 技术资料：[微软设备代码流程](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code)、[注册应用](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app)。
 
@@ -148,7 +148,7 @@ CurseForge 官方 API 需要你自己的 API Key；其官方公告还说明 CDN 
 
 可用于申请的功能描述：
 
-> A third-party Windows Minecraft Java launcher maintained by LGCMcn. We request API access to search CurseForge projects, display project and version metadata, resolve dependencies, and download files when the author's distribution settings allow it. Source repository: https://github.com/LGCMcn/PCL3_ModDownloadFix. The launcher preserves source attribution and author controls, does not scrape private content or bypass disabled distribution, and never sends the API key to Modrinth, GitHub, FTB or unrelated redirected hosts. We request guidance on approved key deployment for a public desktop launcher. Contact: [your email].
+> A third-party Windows Minecraft Java launcher maintained by LGCMcn. We request API access to search CurseForge projects, display project and version metadata, resolve dependencies, and download files when the author's distribution settings allow it. Source repository: https://github.com/LGCMcn/Plain-Craft-Launcher-Download-Fix. The launcher preserves source attribution and author controls, does not scrape private content or bypass disabled distribution, and never sends the API key to Modrinth, GitHub, FTB or unrelated redirected hosts. We request guidance on approved key deployment for a public desktop launcher. Contact: [your email].
 
 无需为 Modrinth、匿名 GitHub 公开项目目录或 FTB 官方公开目录注册账户。
 

@@ -819,7 +819,7 @@ NextFile:
     Public Function ArgumentReplace(Text As String, Optional EscapeHandler As Func(Of String, String) = Nothing, Optional ReplaceTime As Boolean = True) As String
         If Text Is Nothing OrElse Not Text.Contains("{") Then Return Text
         '预处理（注意，文件夹必须以 \ 结尾）
-        Static Replacer As Func(Of String, String) =
+        Dim Replacer As Func(Of String, String) =
         Function(s As String) As String
             If s Is Nothing Then Return ""
             If EscapeHandler Is Nothing Then Return s
@@ -968,7 +968,7 @@ NextFile:
         If ForceOpenLog OrElse (ShowMsgbox AndAlso MyMsgBox("若你在汇报一个 Bug，请点击 打开文件夹 按钮，并上传 Log(1~5).txt 中包含错误信息的文件。" & vbCrLf & "游戏崩溃一般与启动器无关，请不要因为游戏崩溃而提交反馈。", "反馈提交提醒", "打开文件夹", "不需要") = 1) Then
             OpenExplorer(Paths.Base & "PCL\Log1.txt")
         End If
-        OpenWebsite("https://github.com/LGCMcn/PCL3_ModDownloadFix/issues/")
+        OpenWebsite("https://github.com/LGCMcn/Plain-Craft-Launcher-Download-Fix/issues/")
     End Sub
     ''' <summary>
     ''' 在日志中输出系统诊断信息。

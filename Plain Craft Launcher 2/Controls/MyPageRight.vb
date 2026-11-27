@@ -1,12 +1,26 @@
+Imports System.Windows.Threading
+
 Public Class MyPageRight
     Inherits AdornerDecorator
     Public PageUuid As Integer = GetUuid()
     Private EntranceMotion As MyPageMotion
     Private NeedsControlReset As Boolean
+    Private NavigationActivation As DispatcherOperation
     Public Property RetainNavigationLayout As Boolean
     Public Event NavigationActivated(sender As Object, e As RoutedEventArgs)
     Friend Sub NotifyNavigationActivated()
-        RaiseEvent NavigationActivated(Me, New RoutedEventArgs())
+        If NavigationActivation?.Status = DispatcherOperationStatus.Pending Then NavigationActivation.Abort()
+        NavigationActivation = Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, New Action(
+            Sub()
+                NavigationActivation = Nothing
+                '导航反馈和页面动效先完成，再刷新页面内容，避免激活回调占用连续渲染帧。
+                If Not IsLoaded OrElse Not IsVisible Then Return
+                RaiseEvent NavigationActivated(Me, New RoutedEventArgs())
+            End Sub))
+    End Sub
+    Private Sub CancelNavigationActivation() Handles Me.Unloaded
+        If NavigationActivation?.Status = DispatcherOperationStatus.Pending Then NavigationActivation.Abort()
+        NavigationActivation = Nothing
     End Sub
 
     '“返回顶部” 按钮检测的滚动区域
