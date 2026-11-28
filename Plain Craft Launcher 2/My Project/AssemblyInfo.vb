@@ -52,7 +52,7 @@ Imports System.Runtime.InteropServices
 ' 方法是按如下所示使用“*”
 
 <Assembly: AssemblyVersion("2.99.0.1")>
-<Assembly: AssemblyFileVersion("1.2.8.0")>
+<Assembly: AssemblyFileVersion("1.2.9.0")>
 <Assembly: NeutralResourcesLanguage("")>
 
-<Assembly: AssemblyInformationalVersion("1.2.8+upstream.2.99.0.1")>
+<Assembly: AssemblyInformationalVersion("1.2.9+upstream.2.99.0.1")>

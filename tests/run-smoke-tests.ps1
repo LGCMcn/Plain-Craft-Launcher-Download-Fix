@@ -40,7 +40,7 @@ try {
     & (Join-Path $testRoot 'SmokeTests.exe') --visual
     if ($LASTEXITCODE -ne 0) { throw '界面效果、设备配置与资源释放检查失败。' }
     & (Join-Path $testRoot 'SmokeTests.exe') --interaction
-    if ($LASTEXITCODE -ne 0) { throw '导航响应、平滑滚动与重启提示检查失败。' }
+    if ($LASTEXITCODE -ne 0) { throw '原版动画兼容性检查失败。' }
     if ($ExtraNetwork) {
         & (Join-Path $testRoot 'SmokeTests.exe') --extra-network
         if ($LASTEXITCODE -ne 0) { throw '新增来源的网络检查失败。' }

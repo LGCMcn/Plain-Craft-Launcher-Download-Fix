@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import zipfile
 
-VERSION = '1.2.8'
+VERSION = '1.2.9'
 EXECUTABLE = 'Plain Craft Launcher (PCL) Download Fix.exe'
 
 def sha(path):
@@ -43,7 +43,7 @@ def main():
         (portable/title).write_text((repo/'docs'/document).read_text(encoding='utf-8').replace(old,new), encoding='utf-8')
     (portable/'组件').mkdir(exist_ok=True)
     shutil.copy2(args.component, portable/'组件/easytier-windows-x86_64-v2.6.4.zip')
-    save(portable/'PCL.Release.json', dict(version=VERSION, file_version='1.2.8.0', tag='v'+VERSION, source_commit=commit,
+    save(portable/'PCL.Release.json', dict(version=VERSION, file_version='1.2.9.0', tag='v'+VERSION, source_commit=commit,
         known_issues=['ui_navigation_stutter', 'microsoft_owner_authorization_required', 'curseforge_key_required'],
         upstream_source_version='2.99.0.1', repository='LGCMcn/Plain-Craft-Launcher-Download-Fix', third_party=True,
         official_release=False, windows_theme='blue', microsoft_app_authorization='owner_application_required'))
@@ -70,7 +70,7 @@ def main():
     shutil.copy2(repo/'THIRD_PARTY_NOTICE.md', directory/'THIRD_PARTY_NOTICE.md')
     names = [runtime.name,source.name,'THIRD_PARTY_NOTICE.md']
     (directory/'SHA256SUMS.txt').write_text(''.join(sha(directory/n)+'  '+n+'\n' for n in names), encoding='utf-8')
-    name = 'v'+VERSION+' · Plain Craft Launcher (PCL) · Download Fix（第三方）'
+    name = 'Plain Craft Launcher (PCL) · Download Fix（第三方） v'+VERSION
     save(directory/'manifest.json', dict(tag='v'+VERSION, version=VERSION, name=name, commit=commit,
         assets=[dict(name=n,size=(directory/n).stat().st_size,sha256=sha(directory/n)) for n in names+['SHA256SUMS.txt']]))
     notes = (repo/'docs/releases'/('v'+VERSION+'.md')).read_text(encoding='utf-8')

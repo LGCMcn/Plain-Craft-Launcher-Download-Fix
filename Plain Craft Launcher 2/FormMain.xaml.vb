@@ -377,9 +377,6 @@ Public Class FormMain
         PanMainRight.Child = FrmLaunchRight
         PageRight = FrmLaunchRight
         FrmLaunchRight.PageState = MyPageRight.PageStates.ContentStay
-        FrmLaunchRight.RetainNavigationLayout = True
-        PrepareNavigationPages()
-        PrepareNavigationHost(PanMainRight)
         '模式提醒
         If BuildType = BuildTypes.Debug Then Hint("[开发者模式] PCL 正以开发者模式运行，这可能会造成严重的性能下降，请务必立即向开发者反馈此问题！", HintType.Red)
         If ModeDebug Then Hint("[调试模式] PCL 正以调试模式运行，这可能会导致性能下降，若无必要请不要开启！")
@@ -418,8 +415,6 @@ Public Class FormMain
         End If
         '加载窗口
         ThemeRefreshMain()
-        PreloadNavigationHost(PanMainRight)
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, New Action(Sub() UpdateTitleSelection(False)))
         Try
             Height = Settings.Get(Of Integer)("WindowHeight")
             Width = Settings.Get(Of Integer)("WindowWidth")
@@ -431,7 +426,6 @@ Public Class FormMain
         'MinHeight = 50
         'MinWidth = 50
         Topmost = False
-        GetWindowMotion()
         If FrmStart IsNot Nothing Then FrmStart.Close(New TimeSpan(0, 0, 0, 0, 400 / AniSpeed))
         '更改窗口
         Top = (GetWPFSize(My.Computer.Screen.WorkingArea.Height) - Height) / 2
@@ -440,25 +434,18 @@ Public Class FormMain
         ShowWindowToTop()
         Dim HwndSource As Interop.HwndSource = PresentationSource.FromVisual(Me)
         HwndSource.AddHook(New Interop.HwndSourceHook(AddressOf WndProc))
-        If Settings.Get(Of Boolean)("UiStartupAnimation") AndAlso MotionAvailable() Then
-            TransformRotate.Angle = 0
-            TransformPos.Y = 18
-            AniStart({
-                AaCode(Sub() AniControlEnabled -= 1, 30),
-                AaOpacity(Me, If(AllowsTransparency, Settings.Get(Of Integer)("UiLauncherTransparent") / 1000 + 0.4, 0), 280, 20),
-                AaDouble(Sub(i) TransformPos.Y += i, -TransformPos.Y, 420, 20, New AniEaseOutFluent(AniEasePower.Weak)),
-                AaCode(Sub()
-                           PanBack.RenderTransform = Nothing
-                           IsWindowLoadFinished = True
-                       End Sub, , True)
-            }, "Form Show")
-        Else
-            PanBack.RenderTransform = Nothing
-            Opacity = If(AllowsTransparency, Settings.Get(Of Integer)("UiLauncherTransparent") / 1000 + 0.4, 1)
-            AniControlEnabled -= 1
-            IsWindowLoadFinished = True
-        End If
-        Logger.Info($"DPI：{DPI}，系统版本：{Environment.OSVersion.VersionString}，PCL 位置：{PathExe}")
+        AniStart({
+            AaCode(Sub() AniControlEnabled -= 1, 50),
+            AaOpacity(Me, Settings.Get(Of Integer)("UiLauncherTransparent") / 1000 + 0.4, 250, 100),
+            AaDouble(Sub(i) TransformPos.Y += i, -TransformPos.Y, 600, 100, New AniEaseOutBack(AniEasePower.Weak)),
+            AaDouble(Sub(i) TransformRotate.Angle += i, -TransformRotate.Angle, 500, 100, New AniEaseOutBack(AniEasePower.Weak)),
+            AaCode(
+            Sub()
+                PanBack.RenderTransform = Nothing
+                IsWindowLoadFinished = True
+                Logger.Info($"DPI：{DPI}，系统版本：{Environment.OSVersion.VersionString}，PCL 位置：{PathExe}")
+            End Sub, , True)
+        }, "Form Show")
         'Timer 启动
         AniStart()
         TimerMainStart()
@@ -611,16 +598,6 @@ Public Class FormMain
 
 #Region "自定义窗口"
 
-    Private _WindowMotion As WindowMotion
-    Private IsClosingAccepted As Boolean
-    Private Function GetWindowMotion() As WindowMotion
-        If _WindowMotion Is Nothing Then _WindowMotion = New WindowMotion(Me)
-        Return _WindowMotion
-    End Function
-    Public Sub MinimizeWithMotion()
-        GetWindowMotion().Minimize()
-    End Sub
-
     '关闭
     Private Sub FormMain_Closing(sender As Object, e As CancelEventArgs) Handles Me.Closing
         EndProgram(True)
@@ -631,8 +608,6 @@ Public Class FormMain
     ''' </summary>
     ''' <param name="SendWarning">是否在还有下载任务未完成时发出警告。</param>
     Public Sub EndProgram(SendWarning As Boolean)
-        If IsClosingAccepted Then Return
-        _WindowMotion?.CancelMinimize()
         '强行结束下载任务？
         If HasDownloadingTask() Then
             If SendWarning AndAlso MyMsgBox("还有下载任务尚未完成，是否确定退出？", "提示", "确定", "取消") = 2 Then Return
@@ -650,14 +625,31 @@ Public Class FormMain
         RunInUiWait(
         Sub()
             IsHitTestVisible = False
-            IsClosingAccepted = True
-            AniStop("Form Show")
-            Try
-                GetWindowMotion().PlayClose(PanBack, Sub() EndProgramForce())
-            Catch Ex As Exception
-                Logger.Warn(Ex, "关闭效果不可用，直接退出")
+            If PanBack.RenderTransform Is Nothing Then
+                Dim TransformPos As New TranslateTransform(0, 0)
+                Dim TransformRotate As New RotateTransform(0)
+                Dim TransformScale As New ScaleTransform(1, 1)
+                PanBack.RenderTransform = New TransformGroup() With {.Children = New TransformCollection({TransformRotate, TransformPos, TransformScale})}
+                AniStart({
+                    AaOpacity(Me, -Opacity, 140, 40, New AniEaseOutFluent(AniEasePower.Weak)),
+                    AaDouble(
+                    Sub(i)
+                        TransformScale.ScaleX += i
+                        TransformScale.ScaleY += i
+                    End Sub, 0.88 - TransformScale.ScaleX, 180),
+                    AaDouble(Sub(i) TransformPos.Y += i, 20 - TransformPos.Y, 180, 0, New AniEaseOutFluent(AniEasePower.Weak)),
+                    AaDouble(Sub(i) TransformRotate.Angle += i, 0.6 - TransformRotate.Angle, 180, 0, New AniEaseInoutFluent(AniEasePower.Weak)),
+                    AaCode(
+                    Sub()
+                        IsHitTestVisible = False
+                        Top = -10000
+                        ShowInTaskbar = False
+                    End Sub, 210),
+                    AaCode(AddressOf EndProgramForce, 230)
+                }, "Form Close")
+            Else
                 EndProgramForce()
-            End Try
+            End If
             Logger.Info("收到关闭指令")
         End Sub)
     End Sub
@@ -712,7 +704,7 @@ Public Class FormMain
 
     '最小化
     Private Sub BtnTitleMin_Click() Handles BtnTitleMin.Click
-        MinimizeWithMotion()
+        WindowState = WindowState.Minimized
     End Sub
 
     '背景图片与标题栏
@@ -1439,11 +1431,8 @@ Public Class FormMain
     ''' 通过点击导航栏改变页面。
     ''' </summary>
     Private Sub BtnTitleSelect_Click(sender As MyRadioButton, raiseByMouse As Boolean) Handles BtnTitleSelect0.Check, BtnTitleSelect1.Check, BtnTitleSelect2.Check, BtnTitleSelect3.Check, BtnTitleSelect4.Check
-        UpdateTitleSelection()
         If IsChangingPage Then Return
-        Dim Target As PageStackData = Val(sender.Tag)
-        '导航胶囊与页面在同一个输入周期更新，避免后台队列让页面落后于胶囊。
-        PageChangeActual(Target)
+        PageChangeActual(Val(sender.Tag))
     End Sub
     ''' <summary>
     ''' 通过点击返回按钮或手动触发返回来改变页面。
@@ -1501,8 +1490,8 @@ Public Class FormMain
                     AniStart({
                         AaOpacity(PanTitleMain, -PanTitleMain.Opacity, 150),
                         AaX(PanTitleMain, 12 - PanTitleMain.Margin.Left, 150,, New AniEaseInFluent(AniEasePower.Weak)),
-                        AaOpacity(PanTitleInner, 1 - PanTitleInner.Opacity, 120, 30),
-                        AaX(PanTitleInner, -PanTitleInner.Margin.Left, 180, 30, New AniEaseOutFluent),
+                        AaOpacity(PanTitleInner, 1 - PanTitleInner.Opacity, 150, 200),
+                        AaX(PanTitleInner, -PanTitleInner.Margin.Left, 350, 200, New AniEaseOutBack),
                         AaCode(Sub() PanTitleMain.Visibility = Visibility.Collapsed,, True)
                     }, "FrmMain Titlebar FirstLayer")
                     PageStack.Insert(0, PageCurrent)
@@ -1562,28 +1551,55 @@ Public Class FormMain
     End Sub
     Private Sub PageChangeAnim(TargetLeft As FrameworkElement, TargetRight As FrameworkElement)
         AniStop("FrmMain LeftChange")
-        AniStop("PageLeft PageChange")
-        AniStop("FrmMain PageChangeLeft")
-        AniStop("FrmMain PageChangeRight")
-        PageLeft = CType(TargetLeft, MyPageLeft)
-        PageRight = CType(TargetRight, MyPageRight)
-        MountLeftPage(PanMainLeft, PageLeft)
-        MountRightPage(PanMainRight, PageRight)
-        PanMainLeft.IsHitTestVisible = True
-        RunInUi(Sub() PanMainLeft_Resize(PanMainLeft.ActualWidth), True)
-        RunInUi(Sub() BtnExtraBack.ShowRefresh(), True)
-    End Sub
-    Friend Sub SwitchRightPage(Target As MyPageRight)
-        AniStop("FrmMain PageChangeRight")
-        AniStop("PageLeft PageChange")
-        PageRight = Target
-        MountRightPage(PanMainRight, Target)
-    End Sub
-    Private Sub UpdateTitleSelection(Optional Animate As Boolean = True)
-        If PanTitleTabs IsNot Nothing Then MoveTitleSelection(PanTitleTabs, PanTitleSelect, TitleSelection, Animate)
-    End Sub
-    Private Sub TitleTabs_LayoutChanged() Handles PanTitleTabs.SizeChanged
-        UpdateTitleSelection(False)
+        AniStop("PageLeft PageChange") '停止左边栏变更导致的右页面切换动画，防止它与本动画一起触发多次 PageOnEnter
+        AniControlEnabled += 1
+        '清除新页面关联性
+        If TargetLeft.Parent IsNot Nothing Then TargetLeft.SetValue(ContentPresenter.ContentProperty, Nothing)
+        If TargetRight IsNot Nothing AndAlso TargetRight.Parent IsNot Nothing Then TargetRight.SetValue(ContentPresenter.ContentProperty, Nothing)
+        PageLeft = TargetLeft
+        PageRight = TargetRight
+        '触发页面通用动画
+        CType(PanMainLeft.Child, MyPageLeft).TriggerHideAnimation()
+        CType(PanMainRight.Child, MyPageRight).PageOnExit()
+        AniControlEnabled -= 1
+        '执行动画
+        AniStart({
+            AaCode(
+            Sub()
+                AniControlEnabled += 1
+                '把新页面添加进容器
+                PanMainLeft.Child = PageLeft
+                PageLeft.Opacity = 0
+                PanMainLeft.Background = Nothing
+                AniControlEnabled -= 1
+                RunInUi(Sub() PanMainLeft_Resize(PanMainLeft.ActualWidth), True)
+            End Sub, 110),
+            AaCode(
+            Sub()
+                '延迟触发页面通用动画，以使得在 Loaded 事件中加载的控件得以处理
+                PageLeft.Opacity = 1
+                PageLeft.TriggerShowAnimation()
+            End Sub, 30, True)
+        }, "FrmMain PageChangeLeft")
+        AniStart({
+            AaCode(
+            Sub()
+                AniControlEnabled += 1
+                CType(PanMainRight.Child, MyPageRight).PageOnForceExit()
+                '把新页面添加进容器
+                PanMainRight.Child = PageRight
+                PageRight.Opacity = 0
+                PanMainRight.Background = Nothing
+                AniControlEnabled -= 1
+                RunInUi(Sub() BtnExtraBack.ShowRefresh(), True)
+            End Sub, 110),
+            AaCode(
+            Sub()
+                '延迟触发页面通用动画，以使得在 Loaded 事件中加载的控件得以处理
+                PageRight.Opacity = 1
+                PageRight.PageOnEnter()
+            End Sub, 30, True)
+        }, "FrmMain PageChangeRight")
     End Sub
     ''' <summary>
     ''' 退出子界面。
@@ -1597,8 +1613,8 @@ Public Class FormMain
             AniStart({
                 AaOpacity(PanTitleInner, -PanTitleInner.Opacity, 150),
                 AaX(PanTitleInner, -18 - PanTitleInner.Margin.Left, 150,, New AniEaseInFluent),
-                AaOpacity(PanTitleMain, 1 - PanTitleMain.Opacity, 120, 30),
-                AaX(PanTitleMain, -PanTitleMain.Margin.Left, 180, 30, New AniEaseOutFluent),
+                AaOpacity(PanTitleMain, 1 - PanTitleMain.Opacity, 150, 200),
+                AaX(PanTitleMain, -PanTitleMain.Margin.Left, 350, 200, New AniEaseOutBack(AniEasePower.Weak)),
                 AaCode(Sub() PanTitleInner.Visibility = Visibility.Collapsed,, True)
             }, "FrmMain Titlebar FirstLayer")
             PageStack.Clear()
@@ -1613,11 +1629,29 @@ Public Class FormMain
         PanMainLeft_Resize(e.NewSize.Width)
     End Sub
     Private Sub PanMainLeft_Resize(NewWidth As Double)
-        '侧栏宽度随页面一次就位，避免每个动画帧都重新测量背景网格。
-        AniStop("FrmMain LeftChange")
-        RectLeftBackground.Width = Math.Max(0, NewWidth)
-        RectLeftShadow.Opacity = If(NewWidth > 0, 1, 0)
-        PanMainLeft.IsHitTestVisible = True
+        Dim Delta As Double = NewWidth - RectLeftBackground.Width
+        If Math.Abs(Delta) > 0.1 AndAlso AniControlEnabled = 0 Then
+            If PanMain.Opacity < 0.1 Then PanMainLeft.IsHitTestVisible = False '避免左边栏指向背景未能完美覆盖左边栏
+            If NewWidth > 0 Then
+                '宽度足够，显示
+                AniStart({
+                    AaWidth(RectLeftBackground, NewWidth - RectLeftBackground.Width, 180,, New AniEaseOutFluent(AniEasePower.ExtraStrong)),
+                    AaOpacity(RectLeftShadow, 1 - RectLeftShadow.Opacity, 180),
+                    AaCode(Sub() PanMainLeft.IsHitTestVisible = True, 150)
+                }, "FrmMain LeftChange", True)
+            Else
+                '宽度不足，隐藏
+                AniStart({
+                    AaWidth(RectLeftBackground, -RectLeftBackground.Width, 180,, New AniEaseOutFluent),
+                    AaOpacity(RectLeftShadow, -RectLeftShadow.Opacity, 180),
+                    AaCode(Sub() PanMainLeft.IsHitTestVisible = True, 150)
+                }, "FrmMain LeftChange", True)
+            End If
+        Else
+            RectLeftBackground.Width = NewWidth
+            PanMainLeft.IsHitTestVisible = True
+            AniStop("FrmMain LeftChange")
+        End If
     End Sub
 
 #End Region
@@ -1716,8 +1750,8 @@ Public Class FormMain
         Return RealScroll IsNot Nothing AndAlso RealScroll.Visibility = Visibility.Visible AndAlso RealScroll.VerticalOffset > Height + If(BtnExtraBack.Show, 0, 700)
     End Function
     Private Function BtnExtraBack_GetRealChild() As MyScrollViewer
-        Dim Page As MyPageRight = GetCurrentRightPage(PanMainRight)
-        If Page Is Nothing Then Return Nothing
+        If PanMainRight.Child Is Nothing OrElse TypeOf PanMainRight.Child IsNot MyPageRight Then Return Nothing
+        Dim Page As MyPageRight = PanMainRight.Child
         Return Page.FindName(Page.PanScroll)
     End Function
 

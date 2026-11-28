@@ -22,7 +22,7 @@ Public Class PageDownloadInstall
     End Sub
 
     Private IsLoad As Boolean = False
-    Public Overridable Sub Init() Handles Me.Loaded, Me.NavigationActivated
+    Public Overridable Sub Init() Handles Me.Loaded
         If IsLoad Then
             IsSelectNameEdited = False
             ExitSelectPage()

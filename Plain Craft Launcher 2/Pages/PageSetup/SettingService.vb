@@ -66,7 +66,7 @@ Public Class SettingService
 
     Public Shared Function RestartNotice(Key As String, User As Boolean) As String
         If Not User Then Return Nothing
-        If {"UiStartupAnimation", "UiLauncherLogo", "UiLauncherEmail"}.Contains(Key) Then Return "设置已保存，下次启动生效"
+        If {"UiLauncherLogo", "UiLauncherEmail"}.Contains(Key) Then Return "设置已保存，下次启动生效"
         Return Nothing
     End Function
 
