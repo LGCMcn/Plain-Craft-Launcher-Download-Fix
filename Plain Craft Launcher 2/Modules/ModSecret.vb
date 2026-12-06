@@ -3,8 +3,8 @@
 Friend Module ModSecret
 
     '标注 PCL 的不同分支，仅用于替换标记
-    Public Const DownloadFixVersion As String = "1.2.8"
-    Public Const VersionBranchMain As String = "Plain Craft Launcher (PCL) · Download Fix v1.2.8"
+    Public Const DownloadFixVersion As String = "1.3.0"
+    Public Const VersionBranchMain As String = "Plain Craft Launcher (PCL) · Download Fix v1.3.0"
     '在开源版的注册表与常规版的注册表隔离，以防数据冲突
     Public Const RegFolder As String = "PCLDownloadFix"
     '用于微软登录的 ClientId
@@ -26,7 +26,8 @@ Friend Module ModSecret
 
 #Region "网络鉴权"
 
-    Public Const RestrictMcDownload As Boolean = True
+    Public Const HasDeveloperKey As Boolean = False
+
     Friend Function SecretCdnSign(UrlWithMark As String) As String
         If UrlWithMark.EndsWithF("{CDN}") Then UrlWithMark = UrlWithMark.Substring(0, UrlWithMark.Length - 5)
         Return ResolveServiceUrl(UrlWithMark.Replace(" ", "%20"))
@@ -79,17 +80,8 @@ Friend Module ModSecret
 
     Public Sub ThemeRefresh(Optional NewTheme As Integer = -1)
         Try
-            Dim Selected = 0
-            If Settings.Get(Of Integer)("UiLauncherTheme") <> 0 Then Settings.Set("UiLauncherTheme", 0)
-            If Selected < 0 OrElse Selected > 14 Then Selected = 0
-            ThemeNow = Selected
-            Dim Palette = GetPersonalizationPalette(Selected,
-                Settings.Get(Of Integer)("UiLauncherHue"), Settings.Get(Of Integer)("UiLauncherSat"),
-                Settings.Get(Of Integer)("UiLauncherLight"), Settings.Get(Of Integer)("UiLauncherDelta"))
-            ColorHue = Palette.Hue
-            ColorSat = Palette.Saturation
-            ColorLightAdjust = Palette.LightAdjust
-            ColorHueTopbarDelta = Palette.Gradient
+            If ThemeNow = NewTheme AndAlso NewTheme >= 0 Then Return
+            If NewTheme >= 0 Then ThemeNow = NewTheme
 
             Color1 = New MyColor().FromHSL2(ColorHue, ColorSat * 0.2, 25 + ColorLightAdjust * 0.3)
             Color2 = New MyColor().FromHSL2(ColorHue, ColorSat, 45 + ColorLightAdjust)
@@ -154,7 +146,6 @@ Friend Module ModSecret
         End Sub)
     End Sub
     Friend Sub ThemeCheckAll(EffectSetup As Boolean)
-        If EffectSetup Then ApplyPersonalizationControls(FrmSetupUI)
     End Sub
     Friend Function ThemeCheckOne(Id As Integer) As Boolean
         Return True
@@ -177,13 +168,10 @@ Friend Module ModSecret
     Public Sub UpdateReplace(ProcessId As Integer, OldFileName As String, NewFileName As String, TriggerRestart As Boolean)
     End Sub
 
-    ''' <summary>
-    ''' 确保 PathTemp/Latest.exe 是最新正式版的 PCL，它会被用于整合包打包。
-    ''' 如果不是，则下载一个。
-    ''' </summary>
-    Friend Sub DownloadLatestPCL(Optional LoaderToSyncProgress As LoaderBase = Nothing)
+    Friend Function DownloadLatestPCL(TargetBuildType As BuildTypes, LoaderToSyncProgress As LoaderBase) As String
         '注意：如果要自行实现这个功能，请换用另一个文件路径，以免与官方版本冲突
-    End Sub
+        Return $"{Paths.AppDataThenName}UpdateBase.{TargetBuildType}.exe"
+    End Function
 
 #End Region
 

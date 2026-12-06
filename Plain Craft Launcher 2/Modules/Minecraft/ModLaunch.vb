@@ -1,4 +1,4 @@
-﻿Public Module ModLaunch
+Public Module ModLaunch
 
 #Region "开始"
 
@@ -473,7 +473,8 @@ NextInner:
 
     '登录主模块加载器
     Public McLoginLoader As New LoaderTask(Of McLoginData, McLoginResult)("登录", AddressOf McLoginStart, AddressOf McLoginInput, ThreadPriority.BelowNormal) With
-        {.ReloadTimeout = 1, .ProgressWeight = 15, .Block = False}
+        {.ReloadTimeout = 1, .ProgressWeight = 15, .Block = False,
+         .OnStateChanged = Sub(Loader) If Loader.State = LoadState.Finished Then FrmLaunchRight.RefreshReplaceArguments()}
     Public Function McLoginInput() As McLoginData
         Dim LoginData As McLoginData = Nothing
         Dim LoginType = Settings.Get(Of McLoginType)("LoginType")
@@ -609,11 +610,6 @@ Relogin:
         Settings.Set("LoginMsJson", MsJson.ToString(Newtonsoft.Json.Formatting.None))
         Data.Output = New McLoginResult With {.AccessToken = LoginResult.AccessToken, .Name = Result.UserName, .Uuid = Result.UUID, .Type = "Microsoft", .ClientToken = Result.UUID, .ProfileJson = Result.ProfileJson}
         '结束
-        Try
-            SaveCurrentAccount()
-        Catch Ex As Exception
-            Hint("登录成功，但保存多账号列表失败：" & Ex.Message, HintType.Red)
-        End Try
 SkipLogin:
         McLaunchLog($"微软登录结束，AccessToken 将在 {DateTimeOffset.FromUnixTimeSeconds(ExpiresAt).LocalDateTime} 过期")
         Settings.Set("HintBuy", True) '关闭正版购买提示

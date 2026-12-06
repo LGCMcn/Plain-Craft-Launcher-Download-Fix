@@ -26,7 +26,6 @@ Public Class Settings
         New Setting("SystemCount", 0, Source:=Sources.Registry, Encrypted:=True),
         New Setting("SystemLaunchCount", 0, Source:=Sources.Registry, Encrypted:=True),
         New Setting("SystemLastVersionReg", 0, Source:=Sources.Registry, Encrypted:=True),
-        New Setting("SystemHighestSavedBetaVersionReg", 0, Source:=Sources.Registry, Encrypted:=True),
         New Setting("SystemHighestBetaVersionReg", 0, Source:=Sources.Registry, Encrypted:=True),
         New Setting("SystemHighestAlphaVersionReg", 0, Source:=Sources.Registry, Encrypted:=True),
         New Setting("SystemHelpVersion", 0, Source:=Sources.Registry),
@@ -48,7 +47,6 @@ Public Class Settings
         New Setting("CacheMsProfileJson", "", Source:=Sources.Registry, Encrypted:=True),
         New Setting("CacheMsUuid", "", Source:=Sources.Registry, Encrypted:=True),
         New Setting("CacheMsName", "", Source:=Sources.Registry, Encrypted:=True),
-        New Setting("CacheMsV2ClientId", "", Source:=Sources.Registry, Encrypted:=True),
         New Setting("CacheMsV2Migrated", False, Source:=Sources.Registry),
         New Setting("CacheMsV2OAuthRefresh", "", Source:=Sources.Registry, Encrypted:=True),
         New Setting("CacheMsV2Access", "", Source:=Sources.Registry, Encrypted:=True),
@@ -116,19 +114,19 @@ Public Class Settings
         New Setting("LinkEasyTierVersion", -1, Source:=Sources.Registry),
         New Setting("ToolHelpChinese", True, Source:=Sources.Registry),
         New Setting("ToolDownloadThread", 63, Source:=Sources.Registry),
-        New Setting("ToolDownloadSpeed", 42, Source:=Sources.Registry, OnChanged:=AddressOf ModNet.UpdateNetTaskSpeedLimitHigh),
+        New Setting("ToolDownloadSpeed", 42, Source:=Sources.Registry, OnChanged:=AddressOf UpdateNetTaskSpeedLimitHigh),
         New Setting("ToolDownloadSource", 1, Source:=Sources.Registry),
         New Setting("ToolDownloadVersion", 1, Source:=Sources.Registry),
         New Setting("ToolDownloadTranslate", 0, Source:=Sources.Registry),
         New Setting("ToolDownloadTranslateV2", 1, Source:=Sources.Registry),
-        New Setting("ToolDownloadCert", True, Source:=Sources.Registry, OnChanged:=AddressOf ModNet.ShouldValidateSslCertificateOnLogin),
+        New Setting("ToolDownloadCert", True, Source:=Sources.Registry, OnChanged:=AddressOf ShouldValidateSslCertificateOnLogin),
         New Setting("ToolDownloadMod", 2, Source:=Sources.Registry),
         New Setting("ToolModLocalNameStyle", 0, Source:=Sources.Registry),
         New Setting("ToolUpdateRelease", False, Source:=Sources.Registry),
         New Setting("ToolUpdateSnapshot", False, Source:=Sources.Registry),
         New Setting("ToolUpdateReleaseLast", "", Source:=Sources.Registry),
         New Setting("ToolUpdateSnapshotLast", "", Source:=Sources.Registry),
-        New Setting("UiLauncherTransparent", 600, OnChanged:=Sub(Value As Integer) FrmMain?.ApplyLauncherOpacity(Value)), '避免与 PCL1 设置冲突（UiLauncherOpacity）
+        New Setting("UiLauncherTransparent", 600, OnChanged:=Sub(Value As Integer) If FrmMain IsNot Nothing Then FrmMain.ApplyLauncherOpacity(Value)), '避免与 PCL1 设置冲突（UiLauncherOpacity）
         New Setting("UiLauncherHue", 180),
         New Setting("UiLauncherSat", 80),
         New Setting("UiLauncherDelta", 90),
@@ -199,6 +197,15 @@ Public Class Settings
         New Setting("VersionServerAuthServer", "", Source:=Sources.Instance)
     }).ToDictionary(Function(e) e.Key)
 
+    ''' <summary>
+    ''' 可能影响安全性的设置列表。
+    ''' </summary>
+    Public Shared UnsafeSettings As String() = {
+        "LaunchAdvanceRun", "LaunchAdvanceJvm", "LaunchAdvanceGame", "UiCustomNet", "HintCustomCommand", "LaunchArgumentJavaAll", "LaunchArgumentJavaSelect",
+        "SystemSystemCache", "LaunchFolderSelect", "LaunchFolders", "ToolDownloadCert", "CacheAuthServerServer",
+        "VersionAdvanceRun", "VersionAdvanceJvm", "VersionAdvanceGame", "VersionArgumentJavaSelect", "VersionServerNide", "VersionServerAuthServer"
+    }
+
     Public Enum Sources
         Normal
         Registry
@@ -254,9 +261,9 @@ Public Class Settings
             If Encrypted Then
                 Try
                     If Value Is Nothing Then Value = ""
-                    Value = ProtectLocal(Value)
+                    Value = DesEncrypt(Value, "PCL" & Identify)
                 Catch ex As Exception
-                    Throw New InvalidOperationException("本地设置加密失败，已停止写入：" & Key)
+                    Logger.Warn(ex, $"加密设置失败：{Key}")
                 End Try
             End If
             Select Case Source
@@ -293,7 +300,7 @@ Public Class Settings
             '触发改变事件（必须在保存之后，以保证 VersionServerLogin 之类的在事件中读取到的是最新的值）
             If Entry.OnChanged IsNot Nothing Then Entry.OnChanged.Invoke(Value)
         Catch ex As Exception
-            Logger.Error(ex, $"设置设置项时出错（{Key}{If(Entry.Encrypted, "", ", " & CStr(Value))}）")
+            Logger.Error(ex, $"设置设置项时出错（{Key}, {Value}）")
         End Try
     End Sub
     ''' <summary>
@@ -304,6 +311,7 @@ Public Class Settings
         Dim Entry As Setting = Nothing
         If Not Entries.TryGetValue(Key, Entry) Then Throw New KeyNotFoundException("未找到设置项：" & Key)
         If Entry.Encrypted Then Throw New InvalidOperationException("禁止写入加密设置项：" & Key)
+        If UnsafeSettings.Contains(Key) AndAlso Not CustomEvent.SafetyConfirm("即将修改设置：" & Key & " → " & Value) Then Return
         [Set](Key, Value, Instance)
     End Sub
 
@@ -315,6 +323,16 @@ Public Class Settings
         If Not Entries.TryGetValue(Key, Entry) Then Throw New KeyNotFoundException("未找到设置项：" & Key)
         Dim Value = Entry.GetCache(Instance)
         If Value IsNot Nothing Then Return Value
+        '对部分设置强制赋值
+        Static ForcedSettings As New Dictionary(Of String, Object) From {
+            {"UiHiddenPageLink", True},
+            {"UiHiddenSetupLink", True}
+        }
+        Dim ForcedSetting As Object = Nothing
+        If ForcedSettings.TryGetValue(Key, ForcedSetting) Then
+            Entry.Set(ForcedSetting, Instance)
+            Return ForcedSetting
+        End If
         '正常读取
         Try
             Dim GotValue As String = Nothing '先用 String 储存，避免类型转换
@@ -336,12 +354,12 @@ Public Class Settings
                     GotValue = Entry.DefaultValue
                 Else
                     Try
-                        GotValue = If(GotValue.StartsWith("dpapi:", StringComparison.Ordinal), UnprotectLocal(GotValue), DesDecrypt(GotValue, "PCL" & Identify))
+                        GotValue = DesDecrypt(GotValue, "PCL" & Identify)
                     Catch ex As Exception
                         Logger.Warn(ex, $"解密设置失败：{Key}")
                         GotValue = Entry.DefaultValue
                         Entry.Set(Entry.DefaultValue, Instance)
-                        '保留无法解密的原始密文，不因读取失败覆盖账号记录。
+                        Entry.Save(Instance)
                     End Try
                 End If
             End If

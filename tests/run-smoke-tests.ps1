@@ -34,7 +34,7 @@ try {
     & (Join-Path $testRoot 'SmokeTests.exe') --personalization
     if ($LASTEXITCODE -ne 0) { throw '第三方个性化检查失败。' }
     & (Join-Path $testRoot 'SmokeTests.exe') --v5
-    if ($LASTEXITCODE -ne 0) { throw '动态效果、认证与多账号检查失败。' }
+    if ($LASTEXITCODE -ne 0) { throw '动画与微软认证检查失败。' }
     & (Join-Path $testRoot 'SmokeTests.exe') --updater
     if ($LASTEXITCODE -ne 0) { throw '项目发行版与更新包检查失败。' }
     & (Join-Path $testRoot 'SmokeTests.exe') --visual

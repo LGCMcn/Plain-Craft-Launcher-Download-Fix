@@ -23,23 +23,19 @@
 
 ## Windows 个性化与版本标识
 
-本版遵循上游指南固定使用蓝色主色调，不提供免费赞助主题、自由主色或彩虹换色。旧主题设置会回到蓝色。背景图片、背景音乐、标题栏设置及自定义主页继续保留。主页标题栏显示“Plain Craft Launcher (PCL) · Download Fix · v1.2.9”，正式名称保留 Plain Craft Launcher (PCL) 前缀与 LGCMcn 第三方后缀。
+本版采用 PCL 2.99.1.1 上游个性化界面与原有资格判断；不改写或绕过赞助授权。另保留独立毛玻璃外观开关，默认开启。主页标题栏显示“Plain Craft Launcher (PCL) · Download Fix · v1.3.0”。
 
 ## 界面效果与工具箱
 
-v1.2.9 恢复 PCL 2.99.0.1 上游的导航、页面、滚动、控件、启动、最小化和关闭动效。v1.2.8 加入的页面缓存过渡、导航胶囊、平滑滚动与窗口截图动效已移除，避免额外动效层继续影响交互响应。该改动恢复上游行为，不构成对所有显卡、缩放比例或桌面环境都无卡顿的保证；请在目标设备上复测。
+v1.3.0 恢复 PCL 2.99.1.1 上游的导航、页面、滚动、控件、启动、最小化和关闭动效。v1.2.8 加入的页面缓存过渡、导航胶囊、平滑滚动与窗口截图动效已移除，避免额外动效层继续影响交互响应。该改动恢复上游行为，不构成对所有显卡、缩放比例或桌面环境都无卡顿的保证；请在目标设备上复测。
 
 毛玻璃仍是独立的外观设置，默认开启。它只作用于背景层，不模糊文字；高对比度或不支持的渲染环境会使用纯色回退。背景图片、背景音乐、蓝色主色调与自定义主页继续保留。图标资源使用本地文件，不通过外部 URL 加载。
 
 工具箱按需读取本机系统、架构、处理器、物理内存、显卡驱动及程序所在磁盘容量，不读取序列号、MAC 或账号标识，不上传设备配置。没有常驻硬件监控循环，可手动刷新；显卡信息受系统 WMI 和权限影响。
 
-## 微软多账号管理
+## 登录
 
-在“设置 → 个性化 → 微软多账号管理”打开管理窗口；登录页和已登录账号的信息菜单也有入口。支持添加并网页登录、切换选中账号、单独移除本机记录。正在登录或启动游戏时暂不允许切换，避免两条登录流程同时覆盖令牌。
-
-同一玩家改名后按 UUID 更新记录；不同 Client ID 的授权记录分开保存。更换应用 Client ID 后需重新授权，不会把旧令牌发给另一应用。删除本机记录不会删除微软账号，也不等于服务端撤销授权；需要时请在微软账户的应用权限页面撤销授权。
-
-新增账号列表保存在当前 Windows 用户的 LocalAppData/PCLDownloadFix/Accounts，按启动器安装目录分开，用 Windows DPAPI 加密。请勿把凭据文件提交到仓库；迁移到其他 Windows 用户／电脑时请重新登录。原有旧账号下拉列表保留兼容，不向其他启动器导入凭据。
+微软登录和令牌刷新沿用上游流程。此前单独加入的 UUID 多账号管理器已移除；PCL 原有登录页行为仍按上游实现。微软登录需使用项目维护者配置并取得 Minecraft Services 授权的 Client ID。
 
 ## 更多资源来源
 
@@ -127,7 +123,7 @@ CurseForge 官方 API 需要你自己的 API Key；其官方公告还说明 CDN 
 
 可直接用于申请的项目介绍（联系邮箱请填你自己的）：
 
-> Project: Plain Craft Launcher (PCL) Download Fix. Repository: https://github.com/LGCMcn/Plain-Craft-Launcher-Download-Fix. This is an independently maintained third-party Windows desktop launcher based on publicly available PCL source, retaining upstream attribution and licensing conditions. Authentication uses Microsoft's public-client device authorization flow, Xbox Live/XSTS and Minecraft Services. Users sign in on Microsoft-hosted pages with their own accounts; the launcher does not collect passwords or bypass game ownership checks. Refresh tokens are stored locally with Windows user-bound encryption. Please authorize our own application Client ID for Minecraft Java Edition authentication. Contact: [your email].
+> Project: Plain Craft Launcher (PCL) Download Fix. Repository: https://github.com/LGCMcn/Plain-Craft-Launcher-Download-Fix. This is an independently maintained third-party Windows desktop launcher based on publicly available PCL source, retaining upstream attribution and licensing conditions. Authentication uses Microsoft's public-client device authorization flow, Xbox Live/XSTS and Minecraft Services. Users sign in on Microsoft-hosted pages with their own accounts; the launcher does not collect passwords or bypass game ownership checks. Tokens are stored locally using the launcher settings mechanism. Please authorize the project maintainer application Client ID for Minecraft Java Edition authentication. Contact: [your email].
 
 技术资料：[微软设备代码流程](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code)、[注册应用](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app)。
 
@@ -149,7 +145,7 @@ CurseForge 官方 API 需要你自己的 API Key；其官方公告还说明 CDN 
 | 风险 | 当前措施与边界 |
 | --- | --- |
 | 登录页钓鱼或令牌被代理截取 | 设备登录网址限定为微软官方 HTTPS 域名；始终验证证书；密码只在微软网页填写。仍应核对网页显示的应用名称与授权内容 |
-| 本地账号缓存泄露 | 新保存的凭据与账号列表使用 Windows DPAPI CurrentUser；旧 DES 设置兼容读取，新写入使用 DPAPI。相同 Windows 用户下的恶意软件或管理员仍可能读取内存／解密数据 |
+| 本地账号缓存泄露 | 登录凭据保存在本机设置中；同一 Windows 用户下的恶意软件或管理员仍可能读取进程内存或本机数据 |
 | API Key 泄露 | 配置界面加密存储；导出使用公开字段允许列表；带凭据请求不使用公共磁盘缓存；重定向重新核对目标，不跨站转发 Key。公开桌面程序无法替维护者永久保密一个共享 Key，应按服务方批准的部署方式使用 |
 | 恶意 Mod 或整合包 | 下载不等于安全，Mod 可获得游戏进程权限。GitHub 目录排除 EXE，只保存文件不自动执行；显示作者仓库并做大小／哈希校验，仍需自行判断作者与内容 |
 | 自定义主页 | 原有 XAML 主页能力可触发程序功能或命令，不应加载陌生人的远程主页。此能力保留，不能按普通图片看待 |

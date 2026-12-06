@@ -51,8 +51,7 @@ Imports System.Runtime.InteropServices
 ' 可以指定所有值，也可以使用以下所示的 "*" 预置版本号和修订号
 ' 方法是按如下所示使用“*”
 
-<Assembly: AssemblyVersion("2.99.0.1")>
-<Assembly: AssemblyFileVersion("1.2.9.0")>
+<Assembly: AssemblyVersion("2.99.1.1")>
+<Assembly: AssemblyFileVersion("1.3.0.0")>
+<Assembly: AssemblyInformationalVersion("1.3.0+upstream.2.99.1.1")>
 <Assembly: NeutralResourcesLanguage("")>
-
-<Assembly: AssemblyInformationalVersion("1.2.9+upstream.2.99.0.1")>

@@ -96,8 +96,7 @@ class SmokeTests {
             }
             Console.WriteLine("INIT: initialize launcher base");
             Check((long)Call("ModBase","GetTimeMs")>0,"launcher base initializes and returns monotonic time");
-            Check((bool)app.GetType("PCL.ModSecret").GetField("RestrictMcDownload").GetRawConstantValue(),"official Minecraft download restriction remains enabled");
-            Check(!(bool)Call("Settings","Get","UiHiddenPageLink"),"multiplayer page is no longer forcibly hidden");
+            Check(!(bool)app.GetType("PCL.ModSecret").GetField("HasDeveloperKey").GetRawConstantValue(),"official Minecraft game download remains disabled in the public build");
             Check((string)Call("ModServices","ReplaceServiceBase","https://api.modrinth.com/v2/project/x?test=1","https://api.modrinth.com","https://mirror.test/modrinth")=="https://mirror.test/modrinth/v2/project/x?test=1","rewrite keeps path and query");
             Check((string)Call("ModServices","ReplaceServiceBase","https://evil.test/?u=https://api.modrinth.com/x","https://api.modrinth.com","https://mirror.test")=="https://evil.test/?u=https://api.modrinth.com/x","query domain is not rewritten");
             Check((string)Call("ModServices","ReplaceServiceBase","https://api.modrinth.com.evil.test/v2/x","https://api.modrinth.com","https://mirror.test")=="https://api.modrinth.com.evil.test/v2/x","domain suffix is not rewritten");
@@ -215,15 +214,15 @@ class SmokeTests {
             bool failed=false;try{Call("ModProjectUpdate","ParseProjectVersion",tag);}catch{failed=true;}
             Check(failed,"reject invalid stable version "+tag);
         }
-        string notes=(string)Call("ModProjectUpdate","FormatProjectNotes","# Intro\n- [ + ] 增加多账号\n[ - ] 修复下载\n- [ ? ] 页面切换仍卡\nother details");
-        Check(notes=="[ + ] 增加多账号\r\n[ - ] 修复下载\r\n[ ? ] 页面切换仍卡","display added features, bug fixes and known issues in requested format");
+        string notes=(string)Call("ModProjectUpdate","FormatProjectNotes","# Intro\n- [ + ] Modrinth 下载修复\n[ - ] 下载校验改进\n- [ ? ] 仍需设备测试\nother details");
+        Check(notes=="[ + ] Modrinth 下载修复\r\n[ - ] 下载校验改进\r\n[ ? ] 仍需设备测试","display added features, bug fixes and known issues in requested format");
         const string prefix="https://github.com/LGCMcn/Plain-Craft-Launcher-Download-Fix/releases/download/v1.3.0/";
         Check((bool)Call("ModProjectUpdate","IsProjectAssetUrl",prefix+"PCL.DownloadFix.Windows-x64.zip","v1.3.0","PCL.DownloadFix.Windows-x64.zip"),"accept release asset from exact project and tag");
         foreach(string url in new[]{prefix.Replace("LGCMcn","other")+"PCL.DownloadFix.Windows-x64.zip",prefix.Replace("https:","http:")+"PCL.DownloadFix.Windows-x64.zip",prefix+"PCL.DownloadFix.Windows-x64.zip?redirect=evil"})
             Check(!(bool)Call("ModProjectUpdate","IsProjectAssetUrl",url,"v1.3.0","PCL.DownloadFix.Windows-x64.zip"),"refuse unrelated or insecure update asset");
         foreach(string name in new[]{"../launcher.exe","PCL.Services.json/../launcher.exe",".minecraft/options.txt","PCL/Log1.txt","unknown.dll"})
             Check(!(bool)Call("ModProjectUpdate","IsUpdatePackageFile",name),"deny unsupported ZIP entry "+name);
-        var release=new JObject { ["tag_name"]="v1.3.0", ["body"]="[ + ] Test",["assets"]=new JArray(new JObject { ["name"]="PCL.DownloadFix.Windows-x64.zip",["size"]=1024,["digest"]="sha256:"+new string('a',64),["browser_download_url"]=prefix+"PCL.DownloadFix.Windows-x64.zip"})};
+        var release=new JObject { ["tag_name"]="v1.3.1", ["body"]="[ + ] Test",["assets"]=new JArray(new JObject { ["name"]="PCL.DownloadFix.Windows-x64.zip",["size"]=1024,["digest"]="sha256:"+new string('a',64),["browser_download_url"]=prefix.Replace("v1.3.0","v1.3.1")+"PCL.DownloadFix.Windows-x64.zip"})};
         var parsed=Call("ModProjectUpdate","ParseProjectRelease",release);
         Check((bool)parsed.GetType().GetProperty("IsNewer").GetValue(parsed),"newer stable release enables update");
         Check((string)parsed.GetType().GetProperty("Sha256").GetValue(parsed)==new string('a',64),"use GitHub release asset SHA256");
@@ -253,21 +252,11 @@ class SmokeTests {
         } finally {Directory.Delete(temp,true);}
     }
     static void Personalization() {
-        for(int id=0;id<=14;id++) {
-            var p=Call("ModPersonalization","GetPersonalizationPalette",id);
-            Check(PaletteField(p,"Hue")==210 && PaletteField(p,"Saturation")==85 && PaletteField(p,"Gradient")==0,"Windows palette remains blue for saved id "+id);
-        }
-        var custom=Call("ModPersonalization","GetPersonalizationPalette",14,359,91,35,60);
-        Check(PaletteField(custom,"Hue")==210 && PaletteField(custom,"Gradient")==0,"custom hue cannot re-enable sponsor-like themes");
-        Call("Settings","Set","UiLauncherTheme",14);
         var secret=app.GetType("PCL.ModSecret");
-        Check((int)secret.GetField("ColorHue").GetValue(null)==210 && (int)Call("Settings","Get","UiLauncherTheme")==0,"old custom setting migrates to blue");
-        Check(Convert.ToInt32(secret.GetProperty("CurrentRank").GetValue(null))==0,"official sponsor identity remains None");
+        Check(Convert.ToInt32(secret.GetProperty("CurrentRank").GetValue(null))==0,"open-source build does not fabricate a sponsor entitlement");
         var page=(System.Windows.FrameworkElement)Activator.CreateInstance(app.GetType("PCL.PageSetupUI"));
-        Call("ModPersonalization","ApplyPersonalizationControls",page);
-        Check(((System.Windows.UIElement)page.FindName("PanLauncherTheme")).Visibility==System.Windows.Visibility.Collapsed,"sponsor-like theme controls are hidden");
-        Check(!((System.Windows.UIElement)page.FindName("RadioLauncherTheme14")).IsEnabled,"custom hue control cannot be selected");
-        Check(page.FindName("CardBackground")!=null && page.FindName("CardMusic")!=null,"original background and music controls retained");
+        Check(page.FindName("RadioLauncherTheme14")!=null && page.FindName("BtnAccountManager")==null,"upstream personalization UI is preserved and third-party account manager is removed");
+        Check(page.FindName("CardBackground")!=null && page.FindName("CardMusic")!=null,"upstream background and music controls are retained");
         Call("SettingService","RefreshSettings",page);
         page.Measure(new System.Windows.Size(950,1300)); page.Arrange(new System.Windows.Rect(0,0,950,1300));page.UpdateLayout();
         var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap(950,1300,96,96,System.Windows.Media.PixelFormats.Pbgra32);
@@ -333,45 +322,11 @@ class SmokeTests {
             catch(HttpRequestException) {Check(true,"account-authenticated redirect rejected");}
         }
         var page=(System.Windows.FrameworkElement)Activator.CreateInstance(app.GetType("PCL.PageSetupUI"));
-        Check(page.FindName("ComboDynamicMode")==null && page.FindName("BtnAccountManager")!=null,"actual settings page retains account management and excludes restricted effects");
+        Check(page.FindName("ComboDynamicMode")==null && page.FindName("BtnAccountManager")==null,"actual settings page follows upstream and omits the custom account manager");
         var resources=(System.Windows.FrameworkElement)Activator.CreateInstance(app.GetType("PCL.PageResource"));
         Check(resources.FindName("BtnGitHubSource")!=null && resources.FindName("BtnFtbSource")!=null,"actual resource page exposes new sources");
-        // Redirect registry-backed account settings to temporary normal settings in this process only.
-        // The real launcher registry entries and the user's account files are never accessed by these tests.
-        var entries=(System.Collections.IDictionary)app.GetType("PCL.Settings").GetField("Entries").GetValue(null);
-        foreach(System.Collections.DictionaryEntry e in entries) {
-            string key=(string)e.Key;
-            if(key.StartsWith("CacheMs") || key=="LoginMsJson") {
-                var field=e.Value.GetType().GetField("Source"); field.SetValue(e.Value,Enum.ToObject(field.FieldType,0));
-            }
-        }
-        string store=(string)app.GetType("PCL.ModAccounts").GetField("AccountStorePath").GetValue(null);
-        Check(!File.Exists(store),"account test store belongs to this fresh temporary installation");
-        try {
-            Action<string,string> save=(uuid,name)=> {
-                Call("Settings","Set","CacheMsV2Uuid",uuid); Call("Settings","Set","CacheMsV2Name",name);
-                Call("Settings","Set","CacheMsV2OAuthRefresh","synthetic-refresh-"+uuid);
-                Call("Settings","Set","CacheMsV2Access","synthetic-access-"+uuid);
-                Call("Settings","Set","CacheMsV2ClientId","11111111-1111-1111-1111-111111111111");
-                Call("Settings","Set","CacheMsV2Expires",123456789L); Call("ModAccounts","SaveCurrentAccount");
-            };
-            string a=new string('a',32),b=new string('b',32),client="11111111-1111-1111-1111-111111111111";
-            save(a,"SyntheticAlice"); save(b,"SyntheticBob");
-            Check(((JArray)Call("ModAccounts","ReadAccounts")).Count==2,"two accounts persist independently");
-            string disk=File.ReadAllText(store);
-            Check(disk.StartsWith("dpapi:") && !disk.Contains("SyntheticAlice") && !disk.Contains("synthetic-refresh"),"account store contains no plaintext names or tokens");
-            Call("ModAccounts","SelectStoredAccount",a,client);
-            Check((string)Call("Settings","Get","CacheMsV2Name")=="SyntheticAlice","switching restores selected account");
-            Check((string)Call("Settings","Get","CacheMsV2OAuthRefresh")=="synthetic-refresh-"+a,"switching keeps each account's refresh token");
-            save(a,"SyntheticAliceRenamed");
-            Check(((JArray)Call("ModAccounts","ReadAccounts")).Count==2,"renaming a player does not duplicate its UUID");
-            Call("ModAccounts","RemoveStoredAccount",b,client);
-            Check(((JArray)Call("ModAccounts","ReadAccounts")).Count==1 && (string)Call("Settings","Get","CacheMsV2Name")=="SyntheticAliceRenamed","removing another account preserves active account");
-            Call("ModAccounts","RemoveStoredAccount",a,client);
-            Check(((JArray)Call("ModAccounts","ReadAccounts")).Count==0 && (string)Call("Settings","Get","CacheMsV2OAuthRefresh")=="","removing active account clears local active credentials");
-            File.WriteAllText(store,"dpapi:AA==");
-            try {Call("ModAccounts","ReadAccounts");throw new Exception("bad account file accepted");} catch(Exception e) {Check(e.Message.Contains("原文件已保留") && File.ReadAllText(store)=="dpapi:AA==","unreadable account store is preserved");}
-        } finally {if(File.Exists(store)) File.Delete(store);}
+        Check(app.GetType("PCL.ModAccounts")==null,"custom multi-account manager assembly is removed");
+        Check(page.FindName("BtnAccountManager")==null,"third-party account management control is removed");
         Environment.SetEnvironmentVariable("PCL_MS_CLIENT_ID",null);
     }
     static void Network(Assembly core) {
@@ -387,7 +342,7 @@ class SmokeTests {
         var versions=(JArray)Call("ModDownload","DlModRequest","https://api.modrinth.com/v2/project/sodium/version");
         var file=versions[0]["files"].First(f=>(bool)f["primary"]);
         Download(core,(string)file["url"],"verified-mod.jar",(string)file["hashes"]["sha1"],(long)file["size"]);
-        Check((bool)app.GetType("PCL.ModSecret").GetField("RestrictMcDownload").GetRawConstantValue(),"network verification never downloads Minecraft game files");
+        Check(!(bool)app.GetType("PCL.ModSecret").GetField("HasDeveloperKey").GetRawConstantValue(),"official Minecraft game download remains disabled in the public build");
     }
     static void Download(Assembly core,string url,string name,string hash,long size) {
         var checkerType=core.GetType("MeloongCore.FileChecker");
