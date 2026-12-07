@@ -22,11 +22,11 @@ if (-not $msbuildPath) { throw '需要 Visual Studio Build Tools 的 .NET 桌面
 & $dotnetPath restore (Join-Path $repoRoot 'PCLCS\PCLCS.csproj') --verbosity minimal
 if ($LASTEXITCODE -ne 0) { throw 'NuGet 还原失败。' }
 $project = Join-Path $repoRoot 'Plain Craft Launcher 2\Plain Craft Launcher 2.vbproj'
-$msbuildArgs = @($project, "/p:Configuration=$Configuration", '/m', '/v:minimal', '/nologo')
+$msbuildArgs = @($project, '/t:Rebuild', "/p:Configuration=$Configuration", '/m', '/v:minimal', '/nologo')
 if ($NativeArm64) {
-    $msbuildArgs += @('/p:TargetFrameworkVersion=v4.8.1', '/p:PlatformTarget=ARM64')
+    $msbuildArgs += '/p:DownloadFixPlatform=ARM64'
 } else {
-    $msbuildArgs += '/p:PlatformTarget=x64'
+    $msbuildArgs += '/p:DownloadFixPlatform=x64'
 }
 & $msbuildPath @msbuildArgs
 if ($LASTEXITCODE -ne 0) { throw '启动器构建失败。' }
