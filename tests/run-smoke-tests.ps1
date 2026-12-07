@@ -14,7 +14,7 @@ Copy-Item (Join-Path $repoRoot 'Plain Craft Launcher 2\Resources\Newtonsoft.Json
 Copy-Item (Join-Path $repoRoot 'Plain Craft Launcher 2\App.config') (Join-Path $testRoot 'SmokeTests.exe.config')
 Copy-Item (Join-Path $repoRoot 'Plain Craft Launcher 2\FormMain.xaml') (Join-Path $testRoot 'FormMain.preview.xaml')
 $wpfRefs = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\WPF'
-& $compiler /nologo "/out:$testRoot\SmokeTests.exe" "/r:$testRoot\Newtonsoft.Json.dll" /r:System.Net.Http.dll /r:System.Xml.Linq.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "/r:$wpfRefs\PresentationFramework.dll" "/r:$wpfRefs\PresentationCore.dll" "/r:$wpfRefs\WindowsBase.dll" (Join-Path $PSScriptRoot 'SmokeTests.cs')
+& $compiler /nologo /platform:x64 "/out:$testRoot\SmokeTests.exe" "/r:$testRoot\Newtonsoft.Json.dll" /r:System.Net.Http.dll /r:System.Xml.Linq.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "/r:$wpfRefs\PresentationFramework.dll" "/r:$wpfRefs\PresentationCore.dll" "/r:$wpfRefs\WindowsBase.dll" (Join-Path $PSScriptRoot 'SmokeTests.cs')
 if ($LASTEXITCODE -ne 0) { throw '测试程序编译失败。' }
 & $compiler /nologo /target:exe /main:UpdaterTests /r:System.Core.dll /r:System.Xml.Linq.dll /r:System.Windows.Forms.dll "/out:$testRoot\UpdaterTests.exe" (Join-Path $repoRoot 'scripts\Updater.cs') (Join-Path $PSScriptRoot 'UpdaterTests.cs')
 if ($LASTEXITCODE -ne 0) { throw '更新测试程序编译失败。' }

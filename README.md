@@ -6,11 +6,11 @@
 
 ## 当前版本
 
-**Download Fix v1.3.0** 基于 PCL 官方公开源码 **2.99.1.1**（官方发布于 2026 年 12 月 5 日）。第三方版本编号与上游版本编号分开。
+**Download Fix v1.3.1** 基于 PCL 官方公开源码 **2.99.1.1**（官方发布于 2026 年 12 月 5 日）。第三方版本编号与上游版本编号分开。
 
-- [GitHub 最新运行版与完整源码](https://github.com/LGCMcn/Plain-Craft-Launcher-Download-Fix/releases/latest)：运行包 `PCL.DownloadFix.Windows-x64.zip`，源码包 `PCL.DownloadFix.Source.zip`。
+- [GitHub 最新运行版与完整源码](https://github.com/LGCMcn/Plain-Craft-Launcher-Download-Fix/releases/latest)：运行包 `PCL.DownloadFix.Windows-x64.zip` 或 `PCL.DownloadFix.Windows-ARM64.zip`，源码包 `PCL.DownloadFix.Source.zip`。
 - [NAS 备用下载](https://ug.link/lgcm/filemgr/share-download/?id=3fb99fd396a54ed0835d5300e18540ce)：为新手提供备用下载入口；NAS 由维护者手动同步，版本以 GitHub Release 为准。可用同一发行版中的 `SHA256SUMS.txt` 校验。
-- [v1.3.0 发行说明](docs/releases/v1.3.0.md) · [使用说明](docs/usage.md) · [项目分析与验证](docs/analysis.md)。
+- [v1.3.1 发行说明](docs/releases/v1.3.1.md) · [使用说明](docs/usage.md) · [项目分析与验证](docs/analysis.md)。
 
 ## 本次更新
 

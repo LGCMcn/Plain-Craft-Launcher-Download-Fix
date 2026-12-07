@@ -1,0 +1,55 @@
+name: Package Download Fix
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-2022
+            easytier: x86_64
+          - arch: ARM64
+            runner: windows-11-arm
+            easytier: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - name: Build, package and verify
+        shell: pwsh
+        env:
+          PACKAGE_ARCH: ${{ matrix.arch }}
+          EASYTIER_ARCH: ${{ matrix.easytier }}
+        run: |
+          $native = $env:PACKAGE_ARCH -eq 'ARM64'
+          $component = "easytier-windows-$env:EASYTIER_ARCH-v2.6.4.zip"
+          $componentPath = Join-Path $env:RUNNER_TEMP $component
+          Invoke-WebRequest "https://github.com/EasyTier/EasyTier/releases/download/v2.6.4/$component" -OutFile $componentPath -TimeoutSec 120
+          ./build.ps1 -NativeArm64:$native
+          $packageArgs = @('--architecture', $env:PACKAGE_ARCH, '--component', $componentPath, '--output', 'artifacts/release')
+          if ($native) {
+            ./scripts/build_webp_arm64.ps1
+            $packageArgs += @('--webp-arm64', 'artifacts/native-arm64/libwebp.dll', '--webp-source', 'artifacts/native-arm64/libwebp-source-v1.6.0.zip')
+          } else {
+            ./tests/run-smoke-tests.ps1 -Network
+          }
+          python scripts/package_release.py @packageArgs
+          if ($LASTEXITCODE -ne 0) { throw 'Release packaging failed.' }
+          if ($native) {
+            ./tests/run-arm64-smoke.ps1 -Archive 'artifacts/release/PCL.DownloadFix.Windows-ARM64.zip'
+          }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DownloadFix-${{ matrix.arch }}
+          path: artifacts/release/
+          if-no-files-found: error

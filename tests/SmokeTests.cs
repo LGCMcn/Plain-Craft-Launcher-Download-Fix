@@ -216,13 +216,16 @@ class SmokeTests {
         }
         string notes=(string)Call("ModProjectUpdate","FormatProjectNotes","# Intro\n- [ + ] Modrinth 下载修复\n[ - ] 下载校验改进\n- [ ? ] 仍需设备测试\nother details");
         Check(notes=="[ + ] Modrinth 下载修复\r\n[ - ] 下载校验改进\r\n[ ? ] 仍需设备测试","display added features, bug fixes and known issues in requested format");
-        const string prefix="https://github.com/LGCMcn/Plain-Craft-Launcher-Download-Fix/releases/download/v1.3.0/";
-        Check((bool)Call("ModProjectUpdate","IsProjectAssetUrl",prefix+"PCL.DownloadFix.Windows-x64.zip","v1.3.0","PCL.DownloadFix.Windows-x64.zip"),"accept release asset from exact project and tag");
-        foreach(string url in new[]{prefix.Replace("LGCMcn","other")+"PCL.DownloadFix.Windows-x64.zip",prefix.Replace("https:","http:")+"PCL.DownloadFix.Windows-x64.zip",prefix+"PCL.DownloadFix.Windows-x64.zip?redirect=evil"})
-            Check(!(bool)Call("ModProjectUpdate","IsProjectAssetUrl",url,"v1.3.0","PCL.DownloadFix.Windows-x64.zip"),"refuse unrelated or insecure update asset");
+        string archiveName=(string)Call("ModProjectUpdate","get_ReleaseArchive");
+        string expectedArchive=System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture==System.Runtime.InteropServices.Architecture.Arm64?"PCL.DownloadFix.Windows-ARM64.zip":"PCL.DownloadFix.Windows-x64.zip";
+        Check(archiveName==expectedArchive,"select update package for the running process architecture");
+        const string prefix="https://github.com/LGCMcn/Plain-Craft-Launcher-Download-Fix/releases/download/v1.3.2/";
+        Check((bool)Call("ModProjectUpdate","IsProjectAssetUrl",prefix+archiveName,"v1.3.2",archiveName),"accept release asset from exact project and tag");
+        foreach(string url in new[]{prefix.Replace("LGCMcn","other")+archiveName,prefix.Replace("https:","http:")+archiveName,prefix+archiveName+"?redirect=evil"})
+            Check(!(bool)Call("ModProjectUpdate","IsProjectAssetUrl",url,"v1.3.2",archiveName),"refuse unrelated or insecure update asset");
         foreach(string name in new[]{"../launcher.exe","PCL.Services.json/../launcher.exe",".minecraft/options.txt","PCL/Log1.txt","unknown.dll"})
             Check(!(bool)Call("ModProjectUpdate","IsUpdatePackageFile",name),"deny unsupported ZIP entry "+name);
-        var release=new JObject { ["tag_name"]="v1.3.1", ["body"]="[ + ] Test",["assets"]=new JArray(new JObject { ["name"]="PCL.DownloadFix.Windows-x64.zip",["size"]=1024,["digest"]="sha256:"+new string('a',64),["browser_download_url"]=prefix.Replace("v1.3.0","v1.3.1")+"PCL.DownloadFix.Windows-x64.zip"})};
+        var release=new JObject { ["tag_name"]="v1.3.2", ["body"]="[ + ] Test",["assets"]=new JArray(new JObject { ["name"]=archiveName,["size"]=1024,["digest"]="sha256:"+new string('a',64),["browser_download_url"]=prefix+archiveName})};
         var parsed=Call("ModProjectUpdate","ParseProjectRelease",release);
         Check((bool)parsed.GetType().GetProperty("IsNewer").GetValue(parsed),"newer stable release enables update");
         Check((string)parsed.GetType().GetProperty("Sha256").GetValue(parsed)==new string('a',64),"use GitHub release asset SHA256");
@@ -232,22 +235,22 @@ class SmokeTests {
         string temp=Path.Combine(Path.GetTempPath(),"pcl-zip-check-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(temp);
         try {
             const string exe="Plain Craft Launcher (PCL) Download Fix.exe";
-            var contents=new System.Collections.Generic.Dictionary<string,string>{{exe,"dummy-program"},{exe+".config","dummy-config"},{"PCL.Update.exe","dummy-helper"},{"LICENCE","dummy-license"},{"PCL.Services.json","example-not-personal"},{"PCL.Release.json","{\"repository\":\"LGCMcn/Plain-Craft-Launcher-Download-Fix\",\"version\":\"1.3.0\"}"}};
+            var contents=new System.Collections.Generic.Dictionary<string,string>{{exe,"dummy-program"},{exe+".config","dummy-config"},{"PCL.Update.exe","dummy-helper"},{"LICENCE","dummy-license"},{"PCL.Services.json","example-not-personal"},{"PCL.Release.json","{\"repository\":\"LGCMcn/Plain-Craft-Launcher-Download-Fix\",\"version\":\"1.3.1\"}"}};
             var hashes=new JObject();
             foreach(var pair in contents) using(var sha=System.Security.Cryptography.SHA256.Create()) hashes[pair.Key]=BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(pair.Value))).Replace("-","").ToLowerInvariant();
             contents["SHA256SUMS.json"]=hashes.ToString();
             string archive=Path.Combine(temp,"package.zip");
             Action<string> write=path=>{using(var zip=System.IO.Compression.ZipFile.Open(path,System.IO.Compression.ZipArchiveMode.Create))foreach(var pair in contents)using(var writer=new StreamWriter(zip.CreateEntry(pair.Key).Open(),new System.Text.UTF8Encoding(false)))writer.Write(pair.Value);};
             write(archive);
-            var selected=(System.Collections.IList)Call("ModProjectUpdate","ExtractVerifiedUpdate",archive,Path.Combine(temp,"valid"),"1.3.0");
+            var selected=(System.Collections.IList)Call("ModProjectUpdate","ExtractVerifiedUpdate",archive,Path.Combine(temp,"valid"),"1.3.1");
             Check(selected.Contains(exe)&&!selected.Contains("PCL.Services.json"),"verified update package selects program files and preserves personal JSON");
             bool rejected=false;try{Call("ModProjectUpdate","ExtractVerifiedUpdate",archive,Path.Combine(temp,"version"),"1.4.0");}catch{rejected=true;}
             Check(rejected,"reject package version mismatch");
             contents[exe]="corrupt-program";archive=Path.Combine(temp,"corrupt.zip");write(archive);
-            rejected=false;try{Call("ModProjectUpdate","ExtractVerifiedUpdate",archive,Path.Combine(temp,"bad-hash"),"1.3.0");}catch{rejected=true;}
+            rejected=false;try{Call("ModProjectUpdate","ExtractVerifiedUpdate",archive,Path.Combine(temp,"bad-hash"),"1.3.1");}catch{rejected=true;}
             Check(rejected,"reject corrupt files even inside a readable ZIP");
             contents["../outside.txt"]="escape";archive=Path.Combine(temp,"traversal.zip");write(archive);
-            rejected=false;try{Call("ModProjectUpdate","ExtractVerifiedUpdate",archive,Path.Combine(temp,"bad-path"),"1.3.0");}catch{rejected=true;}
+            rejected=false;try{Call("ModProjectUpdate","ExtractVerifiedUpdate",archive,Path.Combine(temp,"bad-path"),"1.3.1");}catch{rejected=true;}
             Check(rejected&&!File.Exists(Path.Combine(temp,"outside.txt")),"reject ZIP path traversal before writing outside staging folder");
         } finally {Directory.Delete(temp,true);}
     }

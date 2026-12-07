@@ -43,7 +43,7 @@ internal static class Updater {
         string exe=SafePath(directory,executable), payload=Path.Combine(stage,"payload");
         var files=plan.Elements("file").ToList();
         var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        string[] allowed={executable,executable+".config","PCL.Update.exe","LICENCE","第三方版本声明.md","使用说明.md","项目分析与验证.md","PCL.Release.json","SHA256SUMS.json","组件/easytier-windows-x86_64-v2.6.4.zip"};
+        string[] allowed={executable,executable+".config","PCL.Update.exe","LICENCE","第三方版本声明.md","使用说明.md","项目分析与验证.md","PCL.Release.json","SHA256SUMS.json","组件/easytier-windows-x86_64-v2.6.4.zip","组件/easytier-windows-arm64-v2.6.4.zip","组件/libwebp.dll", "组件/libsharpyuv.dll","组件/libwebp-COPYING.txt","组件/libwebp-PATENTS.txt"};
         foreach(var file in files) {
             string name=(string)file.Attribute("target"),source=(string)file.Attribute("source");
             if(!allowed.Contains(name,StringComparer.Ordinal) || !seen.Add(name)) throw new IOException("更新目标不受支持或重复。");

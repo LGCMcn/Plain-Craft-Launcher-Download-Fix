@@ -1,4 +1,4 @@
-﻿Imports System.Reflection
+Imports System.Reflection
 Imports System.Windows.Threading
 
 Public Class Application
@@ -234,12 +234,24 @@ RetryCacheCheck:
     End Sub
     Private Shared Sub ExtractLibwebp() '这个方法会调用 ModBase，进而调用 MeloongCore，所以不能放在 New 里
         SetDllDirectory(PathUtils.RemoveSlashSuffix(PathPure.Value))
+        If System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture = System.Runtime.InteropServices.Architecture.Arm64 Then
+            Dim ComponentFolder = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "组件")
+            Dim Arm64Library = System.IO.Path.Combine(ComponentFolder, "libwebp.dll")
+            Dim Arm64ColorLibrary = System.IO.Path.Combine(ComponentFolder, "libsharpyuv.dll")
+            If Not System.IO.File.Exists(Arm64Library) OrElse Not System.IO.File.Exists(Arm64ColorLibrary) Then Throw New System.IO.FileNotFoundException("ARM64 版缺少 WebP 解码组件。", ComponentFolder)
+            If LoadWebpLibrary(Arm64ColorLibrary) = IntPtr.Zero OrElse LoadWebpLibrary(Arm64Library) = IntPtr.Zero Then Throw New ComponentModel.Win32Exception(Runtime.InteropServices.Marshal.GetLastWin32Error(), "ARM64 WebP 组件加载失败。")
+            Return
+        End If
         Try
-            ExtractResources(PathPure.Value & "libwebp.dll", "libwebp64")
+            ExtractResources(System.IO.Path.Combine(PathPure.Value, "libwebp.dll"), "libwebp64")
         Catch ex As Exception
             Logger.Warn(ex, "写入 libwebp.dll 失败") '防止同时加载多个图片时，同时写入文件导致文件占用，进而导致崩溃
         End Try
     End Sub
+    <Runtime.InteropServices.DllImport("kernel32.dll", EntryPoint:="LoadLibraryW", CharSet:=Runtime.InteropServices.CharSet.Unicode, ExactSpelling:=True, SetLastError:=True)>
+    Private Shared Function LoadWebpLibrary(FileName As String) As IntPtr
+    End Function
+
     Private Declare Function SetDllDirectory Lib "kernel32" Alias "SetDllDirectoryA" (lpPathName As String) As Boolean
 
     '控件模板事件

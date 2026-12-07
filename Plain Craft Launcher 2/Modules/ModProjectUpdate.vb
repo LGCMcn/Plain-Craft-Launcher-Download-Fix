@@ -1,3 +1,4 @@
+Imports System.Runtime.InteropServices
 Imports System.Security.Cryptography
 Imports System.Text.RegularExpressions
 Imports System.Xml.Linq
@@ -7,7 +8,12 @@ Friend Module ModProjectUpdate
     Public Const ProjectRepository As String = "LGCMcn/Plain-Craft-Launcher-Download-Fix"
     Public Const ProjectReleaseApi As String = "https://api.github.com/repos/" & ProjectRepository & "/releases/latest"
     Public Const ReleaseExecutable As String = "Plain Craft Launcher (PCL) Download Fix.exe"
-    Public Const ReleaseArchive As String = "PCL.DownloadFix.Windows-x64.zip"
+    Public ReadOnly Property ReleaseArchive As String
+        Get
+            If RuntimeInformation.ProcessArchitecture = Architecture.Arm64 Then Return "PCL.DownloadFix.Windows-ARM64.zip"
+            Return "PCL.DownloadFix.Windows-x64.zip"
+        End Get
+    End Property
     Private Const MaximumPackage As Long = 256L * 1024 * 1024
     Private Const MaximumExpanded As Long = 512L * 1024 * 1024
 
@@ -127,7 +133,9 @@ Friend Module ModProjectUpdate
 
     Public Function IsUpdatePackageFile(Name As String) As Boolean
         Return {ReleaseExecutable, ReleaseExecutable & ".config", "PCL.Update.exe", "LICENCE", "第三方版本声明.md", "使用说明.md", "项目分析与验证.md",
-            "PCL.Release.json", "SHA256SUMS.json", "PCL.Services.json", "PCL.Link.json", "组件/easytier-windows-x86_64-v2.6.4.zip"}.Contains(Name, StringComparer.Ordinal)
+            "PCL.Release.json", "SHA256SUMS.json", "PCL.Services.json", "PCL.Link.json",
+            "组件/easytier-windows-x86_64-v2.6.4.zip", "组件/easytier-windows-arm64-v2.6.4.zip", "组件/libwebp.dll", "组件/libsharpyuv.dll",
+            "组件/libwebp-COPYING.txt", "组件/libwebp-PATENTS.txt"}.Contains(Name, StringComparer.Ordinal)
     End Function
 
     Public Function ExtractVerifiedUpdate(ZipPath As String, Folder As String, ExpectedVersion As String) As List(Of String)

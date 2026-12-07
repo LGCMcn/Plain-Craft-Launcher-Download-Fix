@@ -6,12 +6,12 @@
 
 ## 直接使用
 
-1. 将 Release 中的 `PCL.DownloadFix.Windows-x64.zip` 完整解压，双击 `Plain Craft Launcher (PCL) Download Fix.exe`。
+1. 按设备架构选择 Release 中的 `PCL.DownloadFix.Windows-x64.zip` 或 `PCL.DownloadFix.Windows-ARM64.zip`，完整解压，双击 `Plain Craft Launcher (PCL) Download Fix.exe`。
 2. 首次使用时，由你本人阅读并决定是否接受原项目协议。
 3. 在“下载”中选择 Minecraft 版本，或搜索 Mod。Mod 建议先将来源选为 Modrinth。
 4. 下载源仍可在“设置 → 其他”中选择官方源或镜像源。
 
-适用于 64 位 Windows，需要 .NET Framework 4.8。当前成品附带 x64 EasyTier 组件。启动器仍会自动查找／下载所需 Java，本次未实际验证完整游戏启动。
+x64 包需要 .NET Framework 4.8。原生 ARM64 包需要 Windows 11 22H2 或更新版本及 .NET Framework 4.8.1。两个包各自附带对应架构的 EasyTier 组件。启动器仍会自动查找／下载所需 Java，本次未实际验证完整游戏启动。
 
 ## 项目版本与自动更新
 
@@ -23,7 +23,7 @@
 
 ## Windows 个性化与版本标识
 
-本版采用 PCL 2.99.1.1 上游个性化界面与原有资格判断；不改写或绕过赞助授权。另保留独立毛玻璃外观开关，默认开启。主页标题栏显示“Plain Craft Launcher (PCL) · Download Fix · v1.3.0”。
+本版采用 PCL 2.99.1.1 上游个性化界面与原有资格判断；不改写或绕过赞助授权。另保留独立毛玻璃外观开关，默认开启。主页标题栏显示“Plain Craft Launcher (PCL) · Download Fix · v1.3.1”。
 
 ## 界面效果与工具箱
 
@@ -93,7 +93,7 @@ CurseForge 官方 API 需要你自己的 API Key；其官方公告还说明 CDN 
 
 联机配置改为读取旁边的 `PCL.Link.json`，不再请求 PCL 配置服务器。已修复原公开代码中被注释的解压步骤和 CLI 查询步骤，并恢复原本强制隐藏的联机入口。
 
-“组件”文件夹附带官方 EasyTier 2.6.4 x64 压缩包，程序校验 SHA256 后使用。其他架构按配置从 EasyTier 官方 GitHub 下载。
+“组件”文件夹附带对应架构的官方 EasyTier 2.6.4 压缩包，程序校验 SHA256 后使用。其他架构按配置从 EasyTier 官方 GitHub 下载。
 
 公共节点仍是外部服务，不保证长期可用。原公共节点列表域名此次无法解析，源码中保留的回退节点只确认了 DNS 解析，未完成公网连通性验证。更可靠的做法是在“联机 → 设置 → 自定义节点”填写自己可用的节点，房主和加入者使用相同配置。也可修改 `PCL.Link.json` 的节点地址与 `NodesApi`。需要将原生联机端口、驱动和权限问题交由实际网络环境验证。
 
